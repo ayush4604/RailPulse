@@ -1,0 +1,32 @@
+# Stitch design reference exports
+stitch-screens/
+
+# Dependencies & build outputs
+node_modules/
+dist/
+.vite/
+coverage/
+
+# Environment files
+.env
+.env.local
+.env.*.local
+*.local
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# Python / Backend
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# OS & Editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
