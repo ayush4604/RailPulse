@@ -1,6 +1,72 @@
-import { useMemo, useState } from 'react';
-import { Sliders, RotateCcw, Clock, TrendingUp, AlertTriangle } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import {
+  Sliders,
+  RotateCcw,
+  Clock,
+  TrendingUp,
+  AlertTriangle,
+  Play,
+  Pause,
+  SkipForward,
+} from 'lucide-react';
 import { PageHeader, StatusBadge } from '../../components';
+
+const REPLAY_STEPS = [
+  {
+    station: 'New Delhi (NDLS)',
+    obsTime: '16:55',
+    currentDelay: 0,
+    baselineEta: '08:35 AM',
+    mlEta: '08:35 AM',
+    range: '08:32 – 08:38 AM',
+    note: 'Departed on schedule; clear corridor ahead.',
+  },
+  {
+    station: 'Kota Junction (KOTA)',
+    obsTime: '21:12',
+    currentDelay: 7,
+    baselineEta: '08:42 AM',
+    mlEta: '08:39 AM',
+    range: '08:35 – 08:44 AM',
+    note: 'Minor signal hold (+7m); ML expects 3m recovery.',
+  },
+  {
+    station: 'Ratlam Junction (RTM)',
+    obsTime: '00:28',
+    currentDelay: 16,
+    baselineEta: '08:51 AM',
+    mlEta: '08:46 AM',
+    range: '08:40 – 08:53 AM',
+    note: 'Light rain & speed restriction (+16m observed).',
+  },
+  {
+    station: 'Vadodara Junction (BRC)',
+    obsTime: '03:50',
+    currentDelay: 12,
+    baselineEta: '08:47 AM',
+    mlEta: '08:43 AM',
+    range: '08:38 – 08:49 AM',
+    note: 'Recovered 4m on express track; priority green.',
+  },
+  {
+    station: 'Surat Junction (ST)',
+    obsTime: '06:21',
+    currentDelay: 7,
+    baselineEta: '08:42 AM',
+    mlEta: '08:42 AM',
+    range: '08:37 – 08:47 AM',
+    note: 'Approaching Surat PF 1; 98% on-time confidence.',
+  },
+  {
+    station: 'Mumbai Central (MMCT)',
+    obsTime: '08:41',
+    currentDelay: 6,
+    baselineEta: '08:41 AM',
+    mlEta: '08:41 AM',
+    range: 'Actual Arrival',
+    note: 'Journey completed within predicted ML window.',
+  },
+];
 
 const PRESETS = {
   proposal: {
@@ -53,6 +119,22 @@ function formatClock(totalMinutes) {
 export default function EtaSimulator() {
   const [presetKey, setPresetKey] = useState('proposal');
   const [state, setState] = useState(PRESETS.proposal);
+  const [replayIdx, setReplayIdx] = useState(0);
+  const [isPlaying, setIsPlaying] = useState(false);
+
+  useEffect(() => {
+    if (!isPlaying) return undefined;
+    const timer = setInterval(() => {
+      setReplayIdx((prev) => {
+        if (prev >= REPLAY_STEPS.length - 1) {
+          setIsPlaying(false);
+          return prev;
+        }
+        return prev + 1;
+      });
+    }, 1500);
+    return () => clearInterval(timer);
+  }, [isPlaying]);
 
   const applyPreset = (key) => {
     setPresetKey(key);
@@ -394,6 +476,105 @@ export default function EtaSimulator() {
           </div>
         </div>
       </div>
+
+      {/* Historical Journey Replay Player */}
+      <section className="rounded-xl border border-rp-border bg-rp-card p-5 shadow-xs">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-rp-border pb-4">
+          <div>
+            <h2 className="text-sm font-semibold text-rp-text">
+              Historical Journey Replay Player (12952 NDLS &rarr; MMCT)
+            </h2>
+            <p className="text-xs text-rp-muted">
+              Step through historical observations to watch Baseline vs. ML Dynamic
+              ETA update along the route
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                if (replayIdx >= REPLAY_STEPS.length - 1) setReplayIdx(0);
+                setIsPlaying((p) => !p);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-md bg-rp-primary px-3 py-1.5 text-xs font-semibold text-white hover:bg-rp-primary-dark"
+            >
+              {isPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
+              {isPlaying ? 'Pause' : 'Play Replay'}
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                setReplayIdx((prev) => (prev + 1) % REPLAY_STEPS.length)
+              }
+              className="inline-flex items-center gap-1 rounded-md border border-rp-border bg-rp-bg px-3 py-1.5 text-xs font-semibold text-rp-text hover:border-rp-primary"
+            >
+              <SkipForward className="h-3.5 w-3.5" />
+              Next Stop
+            </button>
+          </div>
+        </div>
+
+        <div className="mt-4">
+          <input
+            type="range"
+            min={0}
+            max={REPLAY_STEPS.length - 1}
+            value={replayIdx}
+            onChange={(e) => {
+              setIsPlaying(false);
+              setReplayIdx(Number(e.target.value));
+            }}
+            className="w-full accent-rp-primary"
+          />
+          <div className="mt-1 flex justify-between text-[11px] text-rp-muted">
+            {REPLAY_STEPS.map((s, idx) => (
+              <span
+                key={s.station}
+                className={idx === replayIdx ? 'font-bold text-rp-primary' : ''}
+              >
+                {s.station.split('(')[1]?.replace(')', '')}
+              </span>
+            ))}
+          </div>
+        </div>
+
+        <div className="mt-4 grid gap-4 rounded-lg border border-rp-border bg-rp-bg/60 p-4 sm:grid-cols-4">
+          <div>
+            <p className="text-[11px] uppercase text-rp-muted">Observation Point</p>
+            <p className="mt-1 text-sm font-semibold text-rp-text">
+              {REPLAY_STEPS[replayIdx].station}
+            </p>
+            <p className="text-xs text-rp-muted">
+              Time: {REPLAY_STEPS[replayIdx].obsTime}
+            </p>
+          </div>
+          <div>
+            <p className="text-[11px] uppercase text-rp-muted">Observed Delay</p>
+            <p className="mt-1 text-sm font-semibold text-rp-text tabular-nums">
+              +{REPLAY_STEPS[replayIdx].currentDelay} min
+            </p>
+            <p className="text-xs text-rp-muted">
+              Baseline ETA: {REPLAY_STEPS[replayIdx].baselineEta}
+            </p>
+          </div>
+          <div>
+            <p className="text-[11px] uppercase text-rp-muted">ML Dynamic ETA</p>
+            <p className="mt-1 text-sm font-bold text-rp-primary tabular-nums">
+              {REPLAY_STEPS[replayIdx].mlEta}
+            </p>
+            <p className="text-xs text-rp-muted">
+              Range: {REPLAY_STEPS[replayIdx].range}
+            </p>
+          </div>
+          <div>
+            <p className="text-[11px] uppercase text-rp-muted">Replay Note</p>
+            <p className="mt-1 text-xs leading-relaxed text-rp-text">
+              {REPLAY_STEPS[replayIdx].note}
+            </p>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }

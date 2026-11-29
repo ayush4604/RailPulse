@@ -21,6 +21,7 @@ import { railService } from '../../services/railService';
 
 export default function AdminAnalytics() {
   const [overview, setOverview] = useState(null);
+  const [breakdownTab, setBreakdownTab] = useState('season');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -78,6 +79,35 @@ export default function AdminAnalytics() {
       render: (row) => <StatusBadge status={row.status} label={row.role} />,
     },
   ];
+
+  const breakdownColumns = [
+    {
+      key: 'group',
+      label: breakdownTab === 'season' ? 'Season / Weather' : 'Train Category',
+      render: (row) => <span className="font-semibold text-rp-text">{row.group}</span>,
+    },
+    {
+      key: 'baselineMae',
+      label: 'Baseline MAE',
+      render: (row) => <span className="text-rp-danger tabular-nums">{row.baselineMae} min</span>,
+    },
+    {
+      key: 'mlMae',
+      label: 'ML MAE',
+      render: (row) => <span className="font-semibold text-rp-primary tabular-nums">{row.mlMae} min</span>,
+    },
+    {
+      key: 'rmse',
+      label: 'RMSE',
+      render: (row) => <span className="tabular-nums">{row.rmse} min</span>,
+    },
+    { key: 'within10Min', label: '±10 min Tolerance' },
+  ];
+
+  const breakdownData =
+    breakdownTab === 'season'
+      ? overview?.seasonBreakdown || []
+      : overview?.trainTypeBreakdown || [];
 
   return (
     <div className="space-y-6">
@@ -169,6 +199,86 @@ export default function AdminAnalytics() {
                         stroke="#E5A12B"
                         strokeWidth={2.5}
                         dot={{ r: 4, fill: '#E5A12B' }}
+                      />
+                    </LineChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+            </div>
+
+            {/* Season / Train-Type Breakdown & Delay Propagation */}
+            <div className="grid gap-6 lg:grid-cols-2">
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h2 className="text-sm font-semibold text-rp-text">
+                      Error Breakdown by Season & Train Type
+                    </h2>
+                    <p className="text-xs text-rp-muted">
+                      Baseline vs. ML MAE across operating conditions
+                    </p>
+                  </div>
+                  <div className="inline-flex rounded-md border border-rp-border bg-rp-bg p-1 text-xs">
+                    <button
+                      type="button"
+                      onClick={() => setBreakdownTab('season')}
+                      className={`rounded px-2.5 py-1 font-medium ${
+                        breakdownTab === 'season'
+                          ? 'bg-rp-card text-rp-primary shadow-xs'
+                          : 'text-rp-muted hover:text-rp-text'
+                      }`}
+                    >
+                      By Season
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setBreakdownTab('train')}
+                      className={`rounded px-2.5 py-1 font-medium ${
+                        breakdownTab === 'train'
+                          ? 'bg-rp-card text-rp-primary shadow-xs'
+                          : 'text-rp-muted hover:text-rp-text'
+                      }`}
+                    >
+                      By Train Type
+                    </button>
+                  </div>
+                </div>
+                <DataTable
+                  columns={breakdownColumns}
+                  data={breakdownData}
+                  keyField="group"
+                />
+              </div>
+
+              <div className="rounded-xl border border-rp-border bg-rp-card p-5 shadow-xs">
+                <h2 className="text-sm font-semibold text-rp-text">
+                  Downstream Delay Propagation (BRC &rarr; MMCT)
+                </h2>
+                <p className="mt-0.5 text-xs text-rp-muted">
+                  Static baseline (+24m held constant) vs. ML recovery propagation
+                </p>
+                <div className="mt-4 h-64">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <LineChart data={overview.delayPropagation || []}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#E2E8E3" />
+                      <XAxis dataKey="station" tick={{ fontSize: 10, fill: '#546E7A' }} />
+                      <YAxis tick={{ fontSize: 11, fill: '#546E7A' }} />
+                      <Tooltip />
+                      <Line
+                        type="monotone"
+                        dataKey="baselineDelay"
+                        name="Baseline Delay (min)"
+                        stroke="#D9534F"
+                        strokeDasharray="4 4"
+                        strokeWidth={2}
+                      />
+                      <Line
+                        type="monotone"
+                        dataKey="mlDelay"
+                        name="ML Predicted Delay (min)"
+                        stroke="#145A43"
+                        strokeWidth={2.5}
+                        dot={{ r: 4, fill: '#145A43' }}
                       />
                     </LineChart>
                   </ResponsiveContainer>

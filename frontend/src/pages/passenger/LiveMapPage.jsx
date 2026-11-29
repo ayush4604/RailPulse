@@ -3,6 +3,7 @@ import {
   MapContainer,
   TileLayer,
   CircleMarker,
+  Circle,
   Polyline,
   Marker,
   Popup,
@@ -20,7 +21,29 @@ import {
   Share2,
   TrendingDown,
   TrendingUp,
+  CloudRain,
 } from 'lucide-react';
+
+const WEATHER_ZONES = [
+  {
+    id: 'wz-1',
+    name: 'South Gujarat Coastal Rain Belt',
+    center: [20.9, 72.9],
+    radius: 55000,
+    color: '#287D70',
+    condition: 'Light Rain • Visibility 6 km',
+    impact: '+3 min advisory on coastal section',
+  },
+  {
+    id: 'wz-2',
+    name: 'Northern Corridor Fog Zone (AGC–NDLS)',
+    center: [27.9, 77.6],
+    radius: 95000,
+    color: '#E5A12B',
+    condition: 'Dense Fog • Visibility < 400m',
+    impact: 'Speed cap 75 km/h • +12–18 min delay risk',
+  },
+];
 import {
   PageHeader,
   LoadingSpinner,
@@ -61,6 +84,7 @@ export default function LiveMapPage() {
   });
   const [alarmMessage, setAlarmMessage] = useState('');
   const [copiedShare, setCopiedShare] = useState(false);
+  const [showWeatherOverlay, setShowWeatherOverlay] = useState(false);
 
   const loadMapData = async () => {
     setLoading(true);
@@ -268,12 +292,24 @@ export default function LiveMapPage() {
           <div className="grid gap-6 lg:grid-cols-12">
             {/* Left: Route Polyline Map */}
             <div className="relative overflow-hidden rounded-xl border border-rp-border bg-rp-card shadow-xs lg:col-span-7">
-              <div className="flex items-center justify-between border-b border-rp-border bg-rp-bg px-4 py-2.5 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rp-border bg-rp-bg px-4 py-2.5 text-xs">
                 <span className="font-semibold text-rp-text">
                   Live Route Map ({activeTrain.origin.code} &rarr;{' '}
                   {activeTrain.destination.code})
                 </span>
-                <div className="flex items-center gap-3 text-rp-muted">
+                <div className="flex flex-wrap items-center gap-3 text-rp-muted">
+                  <button
+                    type="button"
+                    onClick={() => setShowWeatherOverlay((w) => !w)}
+                    className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[11px] font-semibold transition-colors ${
+                      showWeatherOverlay
+                        ? 'border-rp-primary bg-rp-primary text-white'
+                        : 'border-rp-border bg-white text-rp-text hover:border-rp-primary'
+                    }`}
+                  >
+                    <CloudRain className="h-3 w-3" />
+                    Weather & Fog
+                  </button>
                   <span className="inline-flex items-center gap-1.5">
                     <span className="h-1 w-4 rounded bg-rp-primary" /> Covered
                   </span>
@@ -299,6 +335,29 @@ export default function LiveMapPage() {
                     attribution="&copy; OpenStreetMap contributors"
                     url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
                   />
+
+                  {showWeatherOverlay &&
+                    WEATHER_ZONES.map((zone) => (
+                      <Circle
+                        key={zone.id}
+                        center={zone.center}
+                        radius={zone.radius}
+                        pathOptions={{
+                          color: zone.color,
+                          fillColor: zone.color,
+                          fillOpacity: 0.16,
+                          weight: 1.5,
+                        }}
+                      >
+                        <Popup>
+                          <div className="text-xs">
+                            <p className="font-semibold">{zone.name}</p>
+                            <p>{zone.condition}</p>
+                            <p className="text-rp-muted">{zone.impact}</p>
+                          </div>
+                        </Popup>
+                      </Circle>
+                    ))}
 
                   {passedCoords.length >= 2 && (
                     <Polyline

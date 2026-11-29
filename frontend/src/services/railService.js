@@ -8,6 +8,9 @@ import {
   DELAY_CAUSE_BREAKDOWN_MOCK,
   MODEL_COMPARISON_MOCK,
   FEATURE_IMPORTANCE_MOCK,
+  SEASON_ERROR_BREAKDOWN_MOCK,
+  TRAIN_TYPE_ERROR_BREAKDOWN_MOCK,
+  DELAY_PROPAGATION_MOCK,
   SYSTEM_LOGS_MOCK,
 } from '../data/adminMock';
 
@@ -170,6 +173,9 @@ export const railService = {
         delayCauses: DELAY_CAUSE_BREAKDOWN_MOCK,
         modelComparison: MODEL_COMPARISON_MOCK,
         featureImportance: FEATURE_IMPORTANCE_MOCK,
+        seasonBreakdown: SEASON_ERROR_BREAKDOWN_MOCK,
+        trainTypeBreakdown: TRAIN_TYPE_ERROR_BREAKDOWN_MOCK,
+        delayPropagation: DELAY_PROPAGATION_MOCK,
         logs: SYSTEM_LOGS_MOCK,
       };
     }

@@ -83,6 +83,28 @@ export const FEATURE_IMPORTANCE_MOCK = [
   { feature: 'Season / Peak_Hour', importance: 0.03 },
 ];
 
+export const SEASON_ERROR_BREAKDOWN_MOCK = [
+  { group: 'Summer (Clear)', baselineMae: 9.2, mlMae: 2.6, rmse: 3.9, within10Min: '96%' },
+  { group: 'Monsoon (Heavy Rain)', baselineMae: 16.4, mlMae: 3.8, rmse: 5.7, within10Min: '90%' },
+  { group: 'Winter (Dense Fog)', baselineMae: 21.5, mlMae: 4.5, rmse: 6.8, within10Min: '85%' },
+];
+
+export const TRAIN_TYPE_ERROR_BREAKDOWN_MOCK = [
+  { group: 'Vande Bharat', baselineMae: 6.8, mlMae: 2.1, rmse: 3.1, within10Min: '97%' },
+  { group: 'Rajdhani / Shatabdi', baselineMae: 11.4, mlMae: 2.9, rmse: 4.4, within10Min: '94%' },
+  { group: 'Superfast Express', baselineMae: 15.9, mlMae: 3.7, rmse: 5.6, within10Min: '90%' },
+  { group: 'Mail / Express', baselineMae: 19.8, mlMae: 4.6, rmse: 6.9, within10Min: '84%' },
+];
+
+export const DELAY_PROPAGATION_MOCK = [
+  { station: 'Vadodara (BRC)', baselineDelay: 24, mlDelay: 24 },
+  { station: 'Bharuch (BH)', baselineDelay: 24, mlDelay: 21 },
+  { station: 'Surat (ST)', baselineDelay: 24, mlDelay: 17 },
+  { station: 'Valsad (BL)', baselineDelay: 24, mlDelay: 13 },
+  { station: 'Borivali (BVI)', baselineDelay: 24, mlDelay: 9 },
+  { station: 'Mumbai (MMCT)', baselineDelay: 24, mlDelay: 7 },
+];
+
 export const SYSTEM_LOGS_MOCK = [
   {
     id: 'LOG-901',
