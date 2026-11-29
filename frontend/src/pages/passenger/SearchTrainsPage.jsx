@@ -50,11 +50,11 @@ export default function SearchTrainsPage() {
   );
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 animate-rp-fade-up">
       <PageHeader
-        breadcrumb="Passenger Services > Search Trains & Smart ETA"
-        title="Find Trains & Live Arrival Predictions"
-        subtitle="Accurate arrival times powered by real-time corridor tracking."
+        breadcrumb="Search All Trains"
+        title="Find Any Train & When It Will Reach"
+        subtitle="Type a train number or station name to see live arrival times."
       />
 
       {/* Search & Filter Bar */}

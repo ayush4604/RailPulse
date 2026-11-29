@@ -12,17 +12,17 @@ import { Sidebar, Navbar, Footer } from '../components';
 import { railService } from '../services/railService';
 
 const PASSENGER_NAV_ITEMS = [
-  { label: 'Home Dashboard', to: '/', end: true, icon: LayoutDashboard },
-  { label: 'Search Trains', to: '/search', icon: Search },
+  { label: 'Find & Track Train', to: '/', end: true, icon: LayoutDashboard },
+  { label: 'Live Train Map', to: '/map', badge: 'LIVE', icon: Navigation },
+  { label: 'Search All Trains', to: '/search', icon: Search },
+  { label: 'Station & Platforms', to: '/stations', icon: Building2 },
   {
-    label: 'Train Details',
+    label: 'Train Stops & Seats',
     to: '/trains/12952',
     matchPrefix: '/trains',
     icon: TrainFront,
   },
-  { label: 'Live Tracking', to: '/map', badge: 'GPS', icon: Navigation },
-  { label: 'Station Info', to: '/stations', icon: Building2 },
-  { label: 'Notifications', to: '/alerts', icon: BellRing },
+  { label: 'Delays & Help', to: '/alerts', icon: BellRing },
 ];
 
 export default function PassengerLayout() {
@@ -44,8 +44,9 @@ export default function PassengerLayout() {
     <div className="flex min-h-screen bg-rp-bg text-rp-text">
       <Sidebar
         items={PASSENGER_NAV_ITEMS}
-        portalTitle="Passenger Portal"
-        portalSubtitle="Main Navigation"
+        portalTitle="Public Train Guide"
+        portalSubtitle="Start Here"
+        statusLabel="Free & Open • No Login Needed"
         isOpen={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
       />

@@ -4,15 +4,12 @@ import {
   Search,
   ArrowLeftRight,
   MapPin,
-  Clock,
   Gauge,
   TrainFront,
   ChevronRight,
-  Sun,
   Building2,
   PhoneCall,
   Navigation,
-  Calendar,
   Ticket,
   Wifi,
 } from 'lucide-react';
@@ -23,18 +20,16 @@ const PINNED_PNR_KEY = 'railpulse_pinned_pnr';
 
 const POPULAR_ROUTES = [
   { label: 'Delhi to Mumbai', from: 'New Delhi (NDLS)', to: 'Mumbai Central (MMCT)' },
-  { label: 'Mumbai to Ahmedabad', from: 'Mumbai Central (MMCT)', to: 'Ahmedabad (ADI)' },
-  { label: 'Delhi to Varanasi', from: 'New Delhi (NDLS)', to: 'Varanasi (BSB)' },
-  { label: 'Bangalore to Chennai', from: 'KSR Bengaluru (SBC)', to: 'MGR Chennai (MAS)' },
+  { label: 'Ahmedabad to Mumbai', from: 'Ahmedabad (ADI)', to: 'Mumbai Central (MMCT)' },
+  { label: 'Gandhinagar to Mumbai', from: 'Gandhinagar (GNC)', to: 'Mumbai Central (MMCT)' },
 ];
 
 export default function PassengerHome() {
   const navigate = useNavigate();
-  const [searchMode, setSearchMode] = useState('route');
+  const [searchMode, setSearchMode] = useState('number');
   const [fromStation, setFromStation] = useState('New Delhi (NDLS)');
   const [toStation, setToStation] = useState('Mumbai Central (MMCT)');
   const [trainQuery, setTrainQuery] = useState('12952');
-  const [journeyDate, setJourneyDate] = useState('2026-11-29');
 
   const [trains, setTrains] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -59,7 +54,7 @@ export default function PassengerHome() {
       setTrains(data);
       setCacheTimestamp(railService.getOfflineCacheTimestamp());
     } catch (err) {
-      setError(err.message || 'Unable to load dashboard trains.');
+      setError(err.message || 'Could not load train information.');
     } finally {
       setLoading(false);
     }
@@ -106,65 +101,54 @@ export default function PassengerHome() {
   };
 
   return (
-    <div className="space-y-6">
-      {/* Hero Banner */}
+    <div className="space-y-6 animate-rp-fade-up">
+      {/* Simple Open Welcome Banner (No Login Required) */}
       <section className="rounded-xl bg-rp-primary px-6 py-6 text-white shadow-xs">
         <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-emerald-200">
-              Passenger Portal &middot; Live Railway Information
+              Free & Open Railway Guide &middot; No Login Needed
             </p>
             <h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">
-              Hello Rajesh, Welcome back!
+              Check Where Your Train Is — Right Now
             </h1>
             <p className="mt-1 text-sm text-emerald-100">
-              Track live arrival updates, platform numbers, and dynamic ETA predictions.
+              See live train location, expected arrival time, and platform number in one tap.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2.5">
             <Link
               to="/map"
-              className="inline-flex items-center gap-2 rounded-md bg-white px-4 py-2 text-xs font-semibold text-rp-primary transition-colors hover:bg-emerald-50"
+              className="inline-flex items-center gap-2 rounded-md bg-white px-4 py-2.5 text-xs font-semibold text-rp-primary transition-transform hover:scale-[1.02] hover:bg-emerald-50"
             >
               <Navigation className="h-4 w-4" />
-              Track Live Train
+              See Train on Map
             </Link>
             <Link
-              to="/search"
-              className="inline-flex items-center gap-2 rounded-md border border-emerald-300/40 bg-rp-primary-dark/60 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-rp-primary-dark"
+              to="/stations"
+              className="inline-flex items-center gap-2 rounded-md border border-emerald-300/40 bg-rp-primary-dark/60 px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-rp-primary-dark"
             >
-              <Clock className="h-4 w-4" />
-              Search Trains
+              <Building2 className="h-4 w-4" />
+              Check Station Platform
             </Link>
           </div>
         </div>
       </section>
 
-      {/* Dual-Mode Search Card */}
+      {/* Step 1: Simple Train Finder */}
       <section className="rounded-xl border border-rp-border bg-rp-card p-5 shadow-xs">
         <div className="flex flex-col justify-between gap-3 border-b border-rp-border pb-4 sm:flex-row sm:items-center">
           <div>
             <h2 className="flex items-center gap-2 text-base font-semibold text-rp-text">
               <Search className="h-4 w-4 text-rp-primary" />
-              Where would you like to go today?
+              1. Find Any Train
             </h2>
             <p className="mt-0.5 text-xs text-rp-muted">
-              Search live schedules, real-time availability, and accurate arrival estimates.
+              Type your 5-digit train number (like 12952) or pick your stations.
             </p>
           </div>
 
           <div className="inline-flex rounded-md border border-rp-border bg-rp-bg p-1">
-            <button
-              type="button"
-              onClick={() => setSearchMode('route')}
-              className={`rounded px-3 py-1.5 text-xs font-medium transition-colors ${
-                searchMode === 'route'
-                  ? 'bg-rp-card text-rp-primary shadow-xs'
-                  : 'text-rp-muted hover:text-rp-text'
-              }`}
-            >
-              By Station Route
-            </button>
             <button
               type="button"
               onClick={() => setSearchMode('number')}
@@ -176,12 +160,42 @@ export default function PassengerHome() {
             >
               By Train Number
             </button>
+            <button
+              type="button"
+              onClick={() => setSearchMode('route')}
+              className={`rounded px-3 py-1.5 text-xs font-medium transition-colors ${
+                searchMode === 'route'
+                  ? 'bg-rp-card text-rp-primary shadow-xs'
+                  : 'text-rp-muted hover:text-rp-text'
+              }`}
+            >
+              Between Two Stations
+            </button>
           </div>
         </div>
 
         <form onSubmit={handleSearchSubmit} className="mt-4">
-          {searchMode === 'route' ? (
-            <div className="grid grid-cols-1 items-end gap-3 md:grid-cols-12">
+          {searchMode === 'number' ? (
+            <div className="flex flex-col gap-3 sm:flex-row">
+              <div className="relative flex-1">
+                <TrainFront className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-rp-muted" />
+                <input
+                  type="text"
+                  value={trainQuery}
+                  onChange={(e) => setTrainQuery(e.target.value)}
+                  placeholder="Type train number (e.g. 12952) or train name..."
+                  className="w-full rounded-md border border-rp-border bg-rp-bg/50 py-2.5 pl-9 pr-3 text-sm text-rp-text focus:border-rp-primary focus:bg-white focus:outline-none"
+                />
+              </div>
+              <button
+                type="submit"
+                className="rounded-md bg-rp-primary px-6 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-rp-primary-dark"
+              >
+                Check Train Status
+              </button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 items-end gap-3 md:grid-cols-11">
               <div className="md:col-span-4">
                 <label className="mb-1 block text-xs font-medium text-rp-muted">
                   From Station
@@ -223,47 +237,14 @@ export default function PassengerHome() {
                 </div>
               </div>
 
-              <div className="md:col-span-3 flex gap-2">
-                <div className="flex-1">
-                  <label className="mb-1 block text-xs font-medium text-rp-muted">
-                    Date
-                  </label>
-                  <div className="relative">
-                    <Calendar className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-rp-muted" />
-                    <input
-                      type="date"
-                      value={journeyDate}
-                      onChange={(e) => setJourneyDate(e.target.value)}
-                      className="w-full rounded-md border border-rp-border bg-rp-bg/50 py-2 pl-8 pr-2 text-xs text-rp-text focus:border-rp-primary focus:bg-white focus:outline-none"
-                    />
-                  </div>
-                </div>
+              <div className="md:col-span-2">
                 <button
                   type="submit"
-                  className="self-end rounded-md bg-rp-primary px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-rp-primary-dark"
+                  className="w-full rounded-md bg-rp-primary px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-rp-primary-dark"
                 >
-                  Search
+                  Show Trains
                 </button>
               </div>
-            </div>
-          ) : (
-            <div className="flex flex-col gap-3 sm:flex-row">
-              <div className="relative flex-1">
-                <TrainFront className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-rp-muted" />
-                <input
-                  type="text"
-                  value={trainQuery}
-                  onChange={(e) => setTrainQuery(e.target.value)}
-                  placeholder="Enter Train Number (e.g. 12952) or Name..."
-                  className="w-full rounded-md border border-rp-border bg-rp-bg/50 py-2 pl-9 pr-3 text-sm text-rp-text focus:border-rp-primary focus:bg-white focus:outline-none"
-                />
-              </div>
-              <button
-                type="submit"
-                className="rounded-md bg-rp-primary px-5 py-2 text-xs font-semibold text-white transition-colors hover:bg-rp-primary-dark"
-              >
-                Check Live ETA
-              </button>
             </div>
           )}
         </form>
@@ -289,87 +270,37 @@ export default function PassengerHome() {
 
       {error && <ErrorMessage message={error} onRetry={loadDashboard} />}
 
-      {/* PNR Quick Auto-Pin Bar */}
-      <section className="rounded-xl border border-rp-border bg-rp-card p-4 shadow-xs">
-        <div className="flex flex-col justify-between gap-3 lg:flex-row lg:items-center">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-rp-primary">
-              <Ticket className="h-4 w-4" />
-            </div>
-            <div>
-              <h2 className="text-sm font-semibold text-rp-text">
-                Pin Journey by PNR Number
-              </h2>
-              <p className="text-xs text-rp-muted">
-                Auto-pin your train, coach, berth, and live arrival ETA.
-              </p>
-            </div>
-          </div>
-
-          <form onSubmit={(e) => handlePinPnr(e)} className="flex flex-wrap items-center gap-2">
-            <input
-              type="text"
-              value={pnrInput}
-              onChange={(e) => setPnrInput(e.target.value)}
-              placeholder="Enter 10-digit PNR (e.g. 2849103841)"
-              className="w-60 rounded-md border border-rp-border bg-rp-bg px-3 py-1.5 text-xs text-rp-text focus:border-rp-primary focus:bg-white focus:outline-none"
-            />
-            <button
-              type="submit"
-              className="rounded-md bg-rp-primary px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-rp-primary-dark"
-            >
-              Pin PNR
-            </button>
-            <button
-              type="button"
-              onClick={() => handlePinPnr(null, '2849103841')}
-              className="rounded border border-rp-border bg-rp-bg px-2 py-1 text-[11px] font-medium text-rp-text hover:border-rp-primary"
-            >
-              Sample: 12952
-            </button>
-            <button
-              type="button"
-              onClick={() => handlePinPnr(null, '4518291044')}
-              className="rounded border border-rp-border bg-rp-bg px-2 py-1 text-[11px] font-medium text-rp-text hover:border-rp-primary"
-            >
-              Sample: 12954
-            </button>
-          </form>
-        </div>
-        {pnrError && <p className="mt-2 text-xs text-rp-danger">{pnrError}</p>}
-      </section>
-
       {loading ? (
-        <LoadingSpinner label="Loading your pinned journey..." />
+        <LoadingSpinner label="Getting live train updates..." />
       ) : (
         <>
-          {/* Pinned Active Journey */}
+          {/* Step 2: Pinned Train Live Status (Most Important Info) */}
           {pinnedTrain && (
             <section className="space-y-3">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h2 className="text-base font-semibold text-rp-text">
-                    Your Pinned Active Journey
+                    2. Live Status of Your Train
                   </h2>
                   <p className="text-xs text-rp-muted">
-                    Live journey updates for your currently tracked ticket
+                    Easy summary: where the train is, when it will reach, and which platform.
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   {cacheTimestamp && (
                     <span className="inline-flex items-center gap-1 rounded-full border border-rp-border bg-rp-card px-2.5 py-0.5 text-[11px] font-medium text-rp-muted">
                       <Wifi className="h-3 w-3 text-rp-secondary" />
-                      Offline Timetable Cached
+                      Saved for Offline Use
                     </span>
                   )}
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-rp-primary">
-                    <span className="h-1.5 w-1.5 rounded-full bg-rp-primary" />
-                    Live on Track
+                    <span className="h-2 w-2 rounded-full bg-rp-primary animate-rp-beacon" />
+                    Running Live
                   </span>
                 </div>
               </div>
 
-              <div className="rounded-xl border border-rp-border bg-rp-card p-5 shadow-xs">
+              <div className="rounded-xl border border-rp-border bg-rp-card p-5 shadow-xs transition-shadow hover:shadow-sm">
                 <div className="flex flex-col justify-between gap-4 border-b border-rp-border pb-4 md:flex-row md:items-center">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
@@ -381,15 +312,19 @@ export default function PassengerHome() {
                       </h3>
                       <StatusBadge
                         status={pinnedTrain.status}
-                        label={`On Time (+${pinnedTrain.delayMinutes} mins)`}
+                        label={
+                          pinnedTrain.delayMinutes > 0
+                            ? `${pinnedTrain.delayMinutes} mins late`
+                            : 'On Time'
+                        }
                       />
                     </div>
                     <p className="mt-1 text-xs text-rp-muted">
                       {pinnedTrain.origin.name} ({pinnedTrain.origin.code}) &rarr;{' '}
-                      {pinnedTrain.destination.name} ({pinnedTrain.destination.code}) &middot;{' '}
+                      {pinnedTrain.destination.name} ({pinnedTrain.destination.code})
                       {pinnedPnr
-                        ? `PNR ${pinnedPnr.pnr} • Coach ${pinnedPnr.coach}, Seat ${pinnedPnr.seat}`
-                        : 'Coach B4, Seat 24'}
+                        ? ` • Ticket ${pinnedPnr.pnr} • Coach ${pinnedPnr.coach}, Seat ${pinnedPnr.seat}`
+                        : ''}
                     </p>
                   </div>
 
@@ -399,33 +334,34 @@ export default function PassengerHome() {
                       className="inline-flex items-center gap-1.5 rounded-md bg-rp-primary px-3.5 py-2 text-xs font-semibold text-white hover:bg-rp-primary-dark"
                     >
                       <Navigation className="h-3.5 w-3.5" />
-                      Live Map Tracking
+                      See on Map
                     </Link>
                     <Link
                       to={`/trains/${pinnedTrain.trainNumber}`}
                       className="inline-flex items-center gap-1.5 rounded-md border border-rp-border bg-rp-bg px-3.5 py-2 text-xs font-semibold text-rp-text hover:border-rp-primary hover:text-rp-primary"
                     >
-                      Full Schedule & Coach Map
+                      All Stops & Empty Seats
                     </Link>
                   </div>
                 </div>
 
+                {/* 3 Simple Question-Answer Cards */}
                 <div className="mt-4 grid gap-4 md:grid-cols-3">
                   <div className="rounded-lg border border-rp-border bg-rp-bg/50 p-4">
                     <p className="text-[11px] font-semibold uppercase tracking-wider text-rp-muted">
-                      Next Station
+                      Next Station & Platform
                     </p>
                     <p className="mt-1 text-base font-semibold text-rp-text">
                       {pinnedTrain.nextStation} (Platform {pinnedTrain.nextStationPlatform})
                     </p>
                     <p className="mt-1 text-xs font-medium text-rp-primary">
-                      Arriving in approx {pinnedTrain.nextStationEtaMins} mins
+                      Reaching in about {pinnedTrain.nextStationEtaMins} mins
                     </p>
                   </div>
 
                   <div className="rounded-lg border border-rp-border bg-rp-bg/50 p-4">
                     <p className="text-[11px] font-semibold uppercase tracking-wider text-rp-muted">
-                      Expected Arrival ({pinnedTrain.destination.code})
+                      When Will It Reach ({pinnedTrain.destination.code})?
                     </p>
                     <p className="mt-1 text-base font-semibold text-rp-text tabular-nums">
                       {pinnedTrain.predictedEta}{' '}
@@ -434,38 +370,35 @@ export default function PassengerHome() {
                       </span>
                     </p>
                     <p className="mt-1 text-xs text-rp-muted">
-                      Range: <strong className="text-rp-text">{pinnedTrain.etaRange}</strong>
-                    </p>
-                    <p className="mt-0.5 text-[11px] text-rp-muted">
-                      Sched: {pinnedTrain.scheduledArrival} &middot; Baseline: {pinnedTrain.baselineEta}
+                      Likely window: <strong className="text-rp-text">{pinnedTrain.etaRange}</strong>
                     </p>
                   </div>
 
                   <div className="rounded-lg border border-rp-border bg-rp-bg/50 p-4">
                     <p className="text-[11px] font-semibold uppercase tracking-wider text-rp-muted">
-                      Speed & Comfort
+                      Where Is It Now?
                     </p>
                     <p className="mt-1 flex items-center gap-1.5 text-base font-semibold text-rp-text tabular-nums">
                       <Gauge className="h-4 w-4 text-rp-secondary" />
                       {pinnedTrain.speedKmph} km/h
                     </p>
                     <p className="mt-1 text-xs text-rp-muted">
-                      Last Crossed: {pinnedTrain.lastStationCrossed}
+                      Just crossed: {pinnedTrain.lastStationCrossed}
                     </p>
                   </div>
                 </div>
 
-                {/* Live Journey Progress */}
+                {/* Simple Route Progress */}
                 <div className="mt-5 border-t border-rp-border pt-4">
                   <div className="mb-2 flex items-center justify-between text-xs">
                     <span className="font-semibold uppercase tracking-wider text-rp-muted">
-                      Live Journey Progress
+                      Journey Progress
                     </span>
                     <span className="font-medium text-rp-primary tabular-nums">
                       {Math.round(
                         (pinnedTrain.distanceCoveredKm / pinnedTrain.totalDistanceKm) * 100
                       )}
-                      % Distance Completed ({pinnedTrain.distanceCoveredKm} of{' '}
+                      % Completed ({pinnedTrain.distanceCoveredKm} of{' '}
                       {pinnedTrain.totalDistanceKm} km)
                     </span>
                   </div>
@@ -475,7 +408,7 @@ export default function PassengerHome() {
                       .map((stop) => (
                         <div
                           key={stop.code}
-                          className={`rounded-md border p-2.5 text-xs ${
+                          className={`rounded-md border p-2.5 text-xs transition-colors ${
                             stop.state === 'current'
                               ? 'border-rp-primary bg-emerald-50/70'
                               : stop.state === 'passed'
@@ -486,9 +419,9 @@ export default function PassengerHome() {
                           <div className="flex items-center justify-between">
                             <span className="font-semibold text-rp-text">{stop.name}</span>
                             <span
-                              className={`h-2 w-2 rounded-full ${
+                              className={`h-2.5 w-2.5 rounded-full ${
                                 stop.state === 'current'
-                                  ? 'bg-rp-primary'
+                                  ? 'bg-rp-primary animate-rp-beacon'
                                   : stop.state === 'passed'
                                     ? 'bg-rp-secondary'
                                     : 'bg-slate-300'
@@ -506,22 +439,65 @@ export default function PassengerHome() {
             </section>
           )}
 
-          {/* My Followed Trains */}
+          {/* Optional Ticket (PNR) Pinning — No Account Needed */}
+          <section className="rounded-xl border border-rp-border bg-rp-card p-4 shadow-xs">
+            <div className="flex flex-col justify-between gap-3 lg:flex-row lg:items-center">
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-rp-primary">
+                  <Ticket className="h-4 w-4" />
+                </div>
+                <div>
+                  <h2 className="text-sm font-semibold text-rp-text">
+                    Have a Ticket? Enter 10-Digit PNR (Optional)
+                  </h2>
+                  <p className="text-xs text-rp-muted">
+                    Automatically shows your train, coach, and seat number above.
+                  </p>
+                </div>
+              </div>
+
+              <form onSubmit={(e) => handlePinPnr(e)} className="flex flex-wrap items-center gap-2">
+                <input
+                  type="text"
+                  value={pnrInput}
+                  onChange={(e) => setPnrInput(e.target.value)}
+                  placeholder="10-digit PNR (e.g. 2849103841)"
+                  className="w-56 rounded-md border border-rp-border bg-rp-bg px-3 py-1.5 text-xs text-rp-text focus:border-rp-primary focus:bg-white focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  className="rounded-md bg-rp-primary px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-rp-primary-dark"
+                >
+                  Show My Train
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handlePinPnr(null, '2849103841')}
+                  className="rounded border border-rp-border bg-rp-bg px-2 py-1 text-[11px] font-medium text-rp-text hover:border-rp-primary"
+                >
+                  Try Sample 12952
+                </button>
+              </form>
+            </div>
+            {pnrError && <p className="mt-2 text-xs text-rp-danger">{pnrError}</p>}
+          </section>
+
+          {/* Other Popular Trains */}
           <section className="space-y-3">
             <div className="flex items-center justify-between">
               <div>
                 <h2 className="text-base font-semibold text-rp-text">
-                  My Followed Trains
+                  Other Running Trains
                 </h2>
                 <p className="text-xs text-rp-muted">
-                  Quick status check for family members and saved trips
+                  Quick check for other popular trains on this route
                 </p>
               </div>
               <Link
                 to="/search"
                 className="text-xs font-semibold text-rp-primary hover:underline"
               >
-                View all trains &rarr;
+                See all trains &rarr;
               </Link>
             </div>
 
@@ -529,7 +505,7 @@ export default function PassengerHome() {
               {followedTrains.map((train) => (
                 <div
                   key={train.id}
-                  className="flex flex-col justify-between rounded-lg border border-rp-border bg-rp-card p-4 shadow-xs"
+                  className="flex flex-col justify-between rounded-lg border border-rp-border bg-rp-card p-4 shadow-xs transition-all hover:-translate-y-0.5 hover:shadow-sm"
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2">
@@ -542,18 +518,17 @@ export default function PassengerHome() {
                       {train.name}
                     </h3>
                     <p className="text-xs text-rp-muted">
-                      {train.origin.name} ({train.origin.code}) &rarr;{' '}
-                      {train.destination.name} ({train.destination.code})
+                      {train.origin.name} &rarr; {train.destination.name}
                     </p>
                   </div>
 
                   <div className="mt-4 space-y-1 border-t border-rp-border pt-3 text-xs">
                     <div className="flex justify-between">
-                      <span className="text-rp-muted">Next Station:</span>
+                      <span className="text-rp-muted">Next Stop:</span>
                       <span className="font-medium text-rp-text">{train.nextStation}</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-rp-muted">Predicted ETA:</span>
+                      <span className="text-rp-muted">Expected Arrival:</span>
                       <span className="font-semibold text-rp-text tabular-nums">
                         {train.predictedEta}
                       </span>
@@ -563,7 +538,7 @@ export default function PassengerHome() {
                         to={`/trains/${train.trainNumber}`}
                         className="inline-flex items-center gap-0.5 font-semibold text-rp-primary hover:underline"
                       >
-                        Track <ChevronRight className="h-3.5 w-3.5" />
+                        Track Train <ChevronRight className="h-3.5 w-3.5" />
                       </Link>
                     </div>
                   </div>
@@ -572,44 +547,24 @@ export default function PassengerHome() {
             </div>
           </section>
 
-          {/* Bottom Advisory Cards */}
-          <section className="grid gap-4 md:grid-cols-3">
-            <div className="rounded-lg border border-rp-border bg-rp-card p-4 shadow-xs">
-              <div className="flex items-center gap-2 text-sm font-semibold text-rp-text">
-                <Sun className="h-4 w-4 text-rp-warning" />
-                Route Weather & Fog Advisory
+          {/* 24x7 Helpline Banner */}
+          <section className="flex flex-col items-start justify-between gap-3 rounded-xl border border-rp-border bg-rp-card p-4 shadow-xs sm:flex-row sm:items-center">
+            <div className="flex items-center gap-3">
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-red-50 text-rp-danger">
+                <PhoneCall className="h-5 w-5" />
               </div>
-              <p className="mt-2 text-xs leading-relaxed text-rp-muted">
-                Clear skies along the Western Corridor. No dense fog or speed
-                restrictions between Vadodara, Surat, and Mumbai.
-              </p>
-            </div>
-
-            <div className="rounded-lg border border-rp-border bg-rp-card p-4 shadow-xs">
-              <div className="flex items-center gap-2 text-sm font-semibold text-rp-text">
-                <Building2 className="h-4 w-4 text-rp-primary" />
-                Platform & Station Amenities
-              </div>
-              <p className="mt-2 text-xs leading-relaxed text-rp-muted">
-                Surat Jn Platform 1 features wheelchair assistance, IRCTC food
-                courts, and elevator access to the main concourse.
-              </p>
-            </div>
-
-            <div className="rounded-lg border border-rp-border bg-rp-card p-4 shadow-xs">
-              <div className="flex items-center gap-2 text-sm font-semibold text-rp-text">
-                <PhoneCall className="h-4 w-4 text-rp-danger" />
-                Emergency & Assistance (24&times;7)
-              </div>
-              <div className="mt-2 flex items-center justify-between rounded-md bg-red-50 px-3 py-2 text-xs">
-                <span className="font-medium text-red-900">
-                  Railway Helpline & Security
-                </span>
-                <span className="rounded bg-rp-danger px-2 py-0.5 font-bold text-white">
-                  139
-                </span>
+              <div>
+                <p className="text-sm font-semibold text-rp-text">
+                  Need Help on Your Journey? (24&times;7 Railway Helpline)
+                </p>
+                <p className="text-xs text-rp-muted">
+                  Call toll-free anytime for medical help, security, or platform enquiries.
+                </p>
               </div>
             </div>
+            <span className="rounded-md bg-rp-danger px-4 py-2 text-sm font-bold text-white">
+              Dial 139
+            </span>
           </section>
         </>
       )}

@@ -37,11 +37,11 @@ export default function AlertsPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 animate-rp-fade-up">
       <PageHeader
-        breadcrumb="Passenger Portal"
-        title="Service Alerts & Advisories"
-        subtitle="Official ETA revisions, platform updates, and weather advisories."
+        breadcrumb="Delays & Help"
+        title="Train Delays & Important Messages"
+        subtitle="Easy-to-read updates about late trains, platform changes, and weather."
       />
 
       {error && <ErrorMessage message={error} onRetry={fetchAlerts} />}

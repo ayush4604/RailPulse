@@ -95,11 +95,11 @@ export default function StationsPage() {
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 animate-rp-fade-up">
       <PageHeader
-        breadcrumb="Passenger Portal > Station Information"
-        title="Railway Station Live Operations & Departures"
-        subtitle="Real-time corridor arrival telemetry, platform occupancy grid, and delay trends."
+        breadcrumb="Station & Platform Board"
+        title="Station Arrival & Platform Board"
+        subtitle="Pick a station to see which trains are coming and which platform to wait on."
       />
 
       {error && <ErrorMessage message={error} onRetry={fetchStations} />}

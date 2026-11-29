@@ -186,18 +186,18 @@ export default function LiveMapPage() {
   const recoveryDelta = activeTrain?.additionalDelayMinutes ?? 0;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 animate-rp-fade-up">
       <PageHeader
-        breadcrumb="Passenger Portal > Live Train Tracker"
+        breadcrumb="Free Live Train Map"
         title={
           activeTrain
             ? `${activeTrain.trainNumber} – ${activeTrain.name}`
-            : 'Live Train Tracking'
+            : 'Where Is My Train Right Now?'
         }
         subtitle={
           activeTrain
-            ? `${activeTrain.origin.name} (${activeTrain.origin.code}) → ${activeTrain.destination.name} (${activeTrain.destination.code}) • Updated ${activeTrain.updatedAt}`
-            : 'Real-time route map and station-by-station running status'
+            ? `Pick your train to see it on the map and check every station • Updated ${activeTrain.updatedAt}`
+            : 'Pick any train below to see its live location and upcoming stations.'
         }
         actions={
           <div className="flex flex-wrap items-center gap-2">
@@ -593,7 +593,7 @@ export default function LiveMapPage() {
 
                         {/* Node or Live Train Icon */}
                         {isCurrent ? (
-                          <span className="relative z-10 flex h-7 w-7 items-center justify-center rounded-full border-2 border-rp-primary bg-white text-rp-primary shadow-sm">
+                          <span className="relative z-10 flex h-7 w-7 items-center justify-center rounded-full border-2 border-rp-primary bg-white text-rp-primary shadow-sm animate-rp-beacon">
                             <TrainFront className="h-4 w-4" />
                           </span>
                         ) : (

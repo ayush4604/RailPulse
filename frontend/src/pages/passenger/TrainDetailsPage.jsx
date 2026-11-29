@@ -52,7 +52,7 @@ export default function TrainDetailsPage() {
   const coaches = train.coaches || [];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 animate-rp-fade-up">
       {/* Dark Forest Green Hero */}
       <section className="rounded-xl bg-rp-primary p-6 text-white shadow-xs">
         <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
@@ -168,13 +168,13 @@ export default function TrainDetailsPage() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-base font-semibold text-rp-text">
-                Why this estimated arrival time?
+                Why might this train be early or late?
               </h2>
               <p className="text-xs text-rp-muted">
-                Smart prediction checks track conditions, weather, and historical timing.
+                Simple check of weather, track traffic, and past train speed.
               </p>
             </div>
-            <StatusBadge status={train.status} label="Live Passenger Explanation" />
+            <StatusBadge status={train.status} label="Easy Explanation" />
           </div>
 
           <div className="mt-4 grid gap-4 md:grid-cols-3">
