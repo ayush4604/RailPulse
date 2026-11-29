@@ -10,6 +10,7 @@ import AlertsPage from './pages/passenger/AlertsPage';
 import AdminOverview from './pages/admin/AdminOverview';
 import AdminTrains from './pages/admin/AdminTrains';
 import AdminAnalytics from './pages/admin/AdminAnalytics';
+import EtaSimulator from './pages/admin/EtaSimulator';
 import AdminLogs from './pages/admin/AdminLogs';
 
 export default function App() {
@@ -32,6 +33,7 @@ export default function App() {
           <Route index element={<AdminOverview />} />
           <Route path="trains" element={<AdminTrains />} />
           <Route path="analytics" element={<AdminAnalytics />} />
+          <Route path="simulator" element={<EtaSimulator />} />
           <Route path="logs" element={<AdminLogs />} />
         </Route>
 

@@ -4,6 +4,7 @@ import {
   LayoutDashboard,
   TrainFront,
   BarChart3,
+  Sliders,
   ClipboardList,
 } from 'lucide-react';
 import { Sidebar, Navbar, Footer } from '../components';
@@ -12,7 +13,8 @@ import { railService } from '../services/railService';
 const ADMIN_NAV_ITEMS = [
   { label: 'Operations Overview', to: '/admin', end: true, icon: LayoutDashboard },
   { label: 'Fleet & ETA Monitor', to: '/admin/trains', icon: TrainFront },
-  { label: 'Delay Analytics', to: '/admin/analytics', icon: BarChart3 },
+  { label: 'Model & Delay Analytics', to: '/admin/analytics', icon: BarChart3 },
+  { label: 'ETA Simulator', to: '/admin/simulator', badge: 'SIM', icon: Sliders },
   { label: 'System Alerts & Logs', to: '/admin/logs', icon: ClipboardList },
 ];
 

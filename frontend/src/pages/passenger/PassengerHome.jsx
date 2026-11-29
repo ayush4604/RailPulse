@@ -13,9 +13,13 @@ import {
   PhoneCall,
   Navigation,
   Calendar,
+  Ticket,
+  Wifi,
 } from 'lucide-react';
 import { StatusBadge, LoadingSpinner, ErrorMessage } from '../../components';
 import { railService } from '../../services/railService';
+
+const PINNED_PNR_KEY = 'railpulse_pinned_pnr';
 
 const POPULAR_ROUTES = [
   { label: 'Delhi to Mumbai', from: 'New Delhi (NDLS)', to: 'Mumbai Central (MMCT)' },
@@ -35,6 +39,17 @@ export default function PassengerHome() {
   const [trains, setTrains] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [pnrInput, setPnrInput] = useState('');
+  const [pnrError, setPnrError] = useState('');
+  const [pinnedPnr, setPinnedPnr] = useState(() => {
+    try {
+      const saved = localStorage.getItem(PINNED_PNR_KEY);
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
+    }
+  });
+  const [cacheTimestamp, setCacheTimestamp] = useState(null);
 
   const loadDashboard = async () => {
     setLoading(true);
@@ -42,6 +57,7 @@ export default function PassengerHome() {
     try {
       const data = await railService.getTrains('');
       setTrains(data);
+      setCacheTimestamp(railService.getOfflineCacheTimestamp());
     } catch (err) {
       setError(err.message || 'Unable to load dashboard trains.');
     } finally {
@@ -53,8 +69,22 @@ export default function PassengerHome() {
     loadDashboard();
   }, []);
 
+  const handlePinPnr = async (e, overridePnr) => {
+    if (e) e.preventDefault();
+    setPnrError('');
+    try {
+      const result = await railService.lookupPnr(overridePnr || pnrInput);
+      setPinnedPnr(result);
+      localStorage.setItem(PINNED_PNR_KEY, JSON.stringify(result));
+      setPnrInput(result.pnr);
+    } catch (err) {
+      setPnrError(err.message);
+    }
+  };
+
+  const pinnedTrainNumber = pinnedPnr?.trainNumber || '12952';
   const pinnedTrain =
-    trains.find((t) => t.trainNumber === '12952') || trains[0] || null;
+    trains.find((t) => t.trainNumber === pinnedTrainNumber) || trains[0] || null;
   const followedTrains = trains.filter((t) =>
     ['12010', '20902', '12926'].includes(t.trainNumber)
   );
@@ -259,6 +289,56 @@ export default function PassengerHome() {
 
       {error && <ErrorMessage message={error} onRetry={loadDashboard} />}
 
+      {/* PNR Quick Auto-Pin Bar */}
+      <section className="rounded-xl border border-rp-border bg-rp-card p-4 shadow-xs">
+        <div className="flex flex-col justify-between gap-3 lg:flex-row lg:items-center">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-rp-primary">
+              <Ticket className="h-4 w-4" />
+            </div>
+            <div>
+              <h2 className="text-sm font-semibold text-rp-text">
+                Pin Journey by PNR Number
+              </h2>
+              <p className="text-xs text-rp-muted">
+                Auto-pin your train, coach, berth, and live arrival ETA.
+              </p>
+            </div>
+          </div>
+
+          <form onSubmit={(e) => handlePinPnr(e)} className="flex flex-wrap items-center gap-2">
+            <input
+              type="text"
+              value={pnrInput}
+              onChange={(e) => setPnrInput(e.target.value)}
+              placeholder="Enter 10-digit PNR (e.g. 2849103841)"
+              className="w-60 rounded-md border border-rp-border bg-rp-bg px-3 py-1.5 text-xs text-rp-text focus:border-rp-primary focus:bg-white focus:outline-none"
+            />
+            <button
+              type="submit"
+              className="rounded-md bg-rp-primary px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-rp-primary-dark"
+            >
+              Pin PNR
+            </button>
+            <button
+              type="button"
+              onClick={() => handlePinPnr(null, '2849103841')}
+              className="rounded border border-rp-border bg-rp-bg px-2 py-1 text-[11px] font-medium text-rp-text hover:border-rp-primary"
+            >
+              Sample: 12952
+            </button>
+            <button
+              type="button"
+              onClick={() => handlePinPnr(null, '4518291044')}
+              className="rounded border border-rp-border bg-rp-bg px-2 py-1 text-[11px] font-medium text-rp-text hover:border-rp-primary"
+            >
+              Sample: 12954
+            </button>
+          </form>
+        </div>
+        {pnrError && <p className="mt-2 text-xs text-rp-danger">{pnrError}</p>}
+      </section>
+
       {loading ? (
         <LoadingSpinner label="Loading your pinned journey..." />
       ) : (
@@ -275,10 +355,18 @@ export default function PassengerHome() {
                     Live journey updates for your currently tracked ticket
                   </p>
                 </div>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-rp-primary">
-                  <span className="h-1.5 w-1.5 rounded-full bg-rp-primary" />
-                  Live on Track
-                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  {cacheTimestamp && (
+                    <span className="inline-flex items-center gap-1 rounded-full border border-rp-border bg-rp-card px-2.5 py-0.5 text-[11px] font-medium text-rp-muted">
+                      <Wifi className="h-3 w-3 text-rp-secondary" />
+                      Offline Timetable Cached
+                    </span>
+                  )}
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-rp-primary">
+                    <span className="h-1.5 w-1.5 rounded-full bg-rp-primary" />
+                    Live on Track
+                  </span>
+                </div>
               </div>
 
               <div className="rounded-xl border border-rp-border bg-rp-card p-5 shadow-xs">
@@ -298,8 +386,10 @@ export default function PassengerHome() {
                     </div>
                     <p className="mt-1 text-xs text-rp-muted">
                       {pinnedTrain.origin.name} ({pinnedTrain.origin.code}) &rarr;{' '}
-                      {pinnedTrain.destination.name} ({pinnedTrain.destination.code}) &middot;
-                      Coach B4, Seat 24
+                      {pinnedTrain.destination.name} ({pinnedTrain.destination.code}) &middot;{' '}
+                      {pinnedPnr
+                        ? `PNR ${pinnedPnr.pnr} • Coach ${pinnedPnr.coach}, Seat ${pinnedPnr.seat}`
+                        : 'Coach B4, Seat 24'}
                     </p>
                   </div>
 
@@ -338,13 +428,16 @@ export default function PassengerHome() {
                       Expected Arrival ({pinnedTrain.destination.code})
                     </p>
                     <p className="mt-1 text-base font-semibold text-rp-text tabular-nums">
-                      {pinnedTrain.predictedEta}
+                      {pinnedTrain.predictedEta}{' '}
+                      <span className="text-xs font-normal text-rp-muted">
+                        ({pinnedTrain.remainingMinutes} min left)
+                      </span>
                     </p>
                     <p className="mt-1 text-xs text-rp-muted">
-                      Scheduled: {pinnedTrain.scheduledArrival} &middot;{' '}
-                      <span className="font-medium text-rp-primary">
-                        {pinnedTrain.confidence}% On-Time Record
-                      </span>
+                      Range: <strong className="text-rp-text">{pinnedTrain.etaRange}</strong>
+                    </p>
+                    <p className="mt-0.5 text-[11px] text-rp-muted">
+                      Sched: {pinnedTrain.scheduledArrival} &middot; Baseline: {pinnedTrain.baselineEta}
                     </p>
                   </div>
 

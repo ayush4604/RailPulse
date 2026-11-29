@@ -21,6 +21,7 @@ import { railService } from '../../services/railService';
 export default function StationsPage() {
   const [stations, setStations] = useState([]);
   const [selectedCode, setSelectedCode] = useState('BRC');
+  const [corridorQuery, setCorridorQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -43,6 +44,16 @@ export default function StationsPage() {
 
   const station =
     stations.find((s) => s.code === selectedCode) || stations[0] || null;
+
+  const filteredArrivals = (station?.arrivals || []).filter((row) => {
+    const q = corridorQuery.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      row.trainNo.toLowerCase().includes(q) ||
+      row.name.toLowerCase().includes(q) ||
+      row.route.toLowerCase().includes(q)
+    );
+  });
 
   const arrivalColumns = [
     {
@@ -195,17 +206,26 @@ export default function StationsPage() {
             {/* Telemetry Table + Platform Grid & Delay Trends */}
             <div className="grid gap-6 lg:grid-cols-3">
               <div className="space-y-3 lg:col-span-2">
-                <div>
-                  <h3 className="text-sm font-semibold text-rp-text">
-                    Corridor Arrival Telemetry
-                  </h3>
-                  <p className="text-xs text-rp-muted">
-                    Real-time GPS tracking synced with RailPulse ETA predictions
-                  </p>
+                <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
+                  <div>
+                    <h3 className="text-sm font-semibold text-rp-text">
+                      Corridor Arrival Telemetry
+                    </h3>
+                    <p className="text-xs text-rp-muted">
+                      Real-time GPS tracking synced with RailPulse ETA predictions
+                    </p>
+                  </div>
+                  <input
+                    type="text"
+                    value={corridorQuery}
+                    onChange={(e) => setCorridorQuery(e.target.value)}
+                    placeholder="Filter by destination or train (e.g. MMCT)..."
+                    className="w-full rounded-md border border-rp-border bg-rp-card px-3 py-1.5 text-xs text-rp-text focus:border-rp-primary focus:outline-none sm:w-64"
+                  />
                 </div>
                 <DataTable
                   columns={arrivalColumns}
-                  data={station.arrivals || []}
+                  data={filteredArrivals}
                   keyField="trainNo"
                 />
               </div>

@@ -173,6 +173,12 @@ export default function SearchTrainsPage() {
                   </span>
                   <StatusBadge status={train.status} />
                 </div>
+                {train.etaRange && (
+                  <p className="text-[11px] text-rp-muted tabular-nums">
+                    Range: <strong className="text-rp-text">{train.etaRange}</strong> &middot;{' '}
+                    {train.remainingMinutes} min remaining
+                  </p>
+                )}
                 <div className="flex items-center gap-2">
                   <Link
                     to={`/trains/${train.trainNumber}`}

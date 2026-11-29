@@ -1,7 +1,7 @@
 export const ADMIN_STATS_MOCK = {
   activeTrains: 1428,
   onTimePercentage: 84.6,
-  avgPredictionErrorMin: 3.2,
+  avgPredictionErrorMin: 3.4,
   activeAlerts: 14,
 };
 
@@ -19,6 +19,68 @@ export const DELAY_CAUSE_BREAKDOWN_MOCK = [
   { cause: 'Weather / Fog', count: 29 },
   { cause: 'Signal / Track Maint.', count: 18 },
   { cause: 'Platform Hold', count: 11 },
+];
+
+export const MODEL_COMPARISON_MOCK = [
+  {
+    id: 'baseline',
+    model: 'Baseline (Scheduled + Current Delay)',
+    mae: 14.8,
+    rmse: 21.6,
+    r2: 0.64,
+    within5Min: '28%',
+    within10Min: '51%',
+    within15Min: '69%',
+    status: 'delayed',
+    role: 'Benchmark',
+  },
+  {
+    id: 'linear',
+    model: 'Linear Regression',
+    mae: 8.4,
+    rmse: 12.1,
+    r2: 0.81,
+    within5Min: '46%',
+    within10Min: '72%',
+    within15Min: '86%',
+    status: 'boarding',
+    role: 'Linear Candidate',
+  },
+  {
+    id: 'rf',
+    model: 'Random Forest Regression',
+    mae: 4.9,
+    rmse: 7.3,
+    r2: 0.91,
+    within5Min: '68%',
+    within10Min: '87%',
+    within15Min: '94%',
+    status: 'on_time',
+    role: 'Ensemble Candidate',
+  },
+  {
+    id: 'gbr',
+    model: 'Gradient Boosting Regression',
+    mae: 3.4,
+    rmse: 5.2,
+    r2: 0.94,
+    within5Min: '76%',
+    within10Min: '92%',
+    within15Min: '97%',
+    status: 'on_time',
+    role: 'Primary Candidate',
+  },
+];
+
+export const FEATURE_IMPORTANCE_MOCK = [
+  { feature: 'Current_Delay_Minutes', importance: 0.31 },
+  { feature: 'Distance_Remaining_KM', importance: 0.21 },
+  { feature: 'Route_Congestion', importance: 0.14 },
+  { feature: 'Previous_Station_Delay', importance: 0.11 },
+  { feature: 'Route_Historical_Delay', importance: 0.09 },
+  { feature: 'Weather / Rainfall / Fog', importance: 0.07 },
+  { feature: 'Stops_Remaining', importance: 0.04 },
+  { feature: 'Season / Peak_Hour', importance: 0.03 },
 ];
 
 export const SYSTEM_LOGS_MOCK = [

@@ -109,14 +109,19 @@ export default function TrainDetailsPage() {
 
         <div className="rounded-lg border border-rp-border bg-rp-card p-4 shadow-xs">
           <p className="text-[11px] font-semibold uppercase tracking-wider text-rp-muted">
-            Final Destination
+            Final Destination (ML ETA)
           </p>
           <p className="mt-1 text-base font-semibold text-rp-text tabular-nums">
             {train.predictedEta} Expected
           </p>
-          <p className="mt-1 text-xs text-rp-muted">
-            Sched: {train.scheduledArrival} &middot;{' '}
-            <span className="font-medium text-rp-primary">High Recovery Chance</span>
+          <p className="mt-1 text-xs text-rp-muted tabular-nums">
+            Range: <strong className="text-rp-text">{train.etaRange}</strong>
+          </p>
+          <p className="mt-0.5 text-[11px] text-rp-muted tabular-nums">
+            Sched: {train.scheduledArrival} &middot; Baseline: {train.baselineEta} &middot;{' '}
+            <span className="font-medium text-rp-primary">
+              {train.remainingMinutes}m remaining
+            </span>
           </p>
         </div>
 
