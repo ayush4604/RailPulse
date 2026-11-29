@@ -16,6 +16,10 @@ import {
   Gauge,
   Clock,
   MapPin,
+  BellRing,
+  Share2,
+  TrendingDown,
+  TrendingUp,
 } from 'lucide-react';
 import {
   PageHeader,
@@ -50,6 +54,13 @@ export default function LiveMapPage() {
   const [centerTrigger, setCenterTrigger] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [alarmStation, setAlarmStation] = useState('ST');
+  const [alarmLeadMins, setAlarmLeadMins] = useState(15);
+  const [alarmActive, setAlarmActive] = useState(() => {
+    return localStorage.getItem('railpulse_alarm_active') === 'true';
+  });
+  const [alarmMessage, setAlarmMessage] = useState('');
+  const [copiedShare, setCopiedShare] = useState(false);
 
   const loadMapData = async () => {
     setLoading(true);
@@ -124,6 +135,32 @@ export default function LiveMapPage() {
     };
   }, [stopsWithCoords, activeTrain]);
 
+  const toggleAlarm = () => {
+    const next = !alarmActive;
+    setAlarmActive(next);
+    localStorage.setItem('railpulse_alarm_active', String(next));
+    if (next && 'Notification' in window && Notification.permission === 'default') {
+      Notification.requestPermission().catch(() => {});
+    }
+    const stopName =
+      stopsWithCoords.find((s) => s.code === alarmStation)?.name || alarmStation;
+    setAlarmMessage(
+      next
+        ? `Arrival alarm set for ${stopName} (${alarmLeadMins} min before arrival).`
+        : ''
+    );
+  };
+
+  const handleShareTrip = () => {
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(window.location.href).catch(() => {});
+    }
+    setCopiedShare(true);
+    setTimeout(() => setCopiedShare(false), 2000);
+  };
+
+  const recoveryDelta = activeTrain?.additionalDelayMinutes ?? 0;
+
   return (
     <div className="space-y-5">
       <PageHeader
@@ -155,6 +192,15 @@ export default function LiveMapPage() {
                 </option>
               ))}
             </select>
+
+            <button
+              type="button"
+              onClick={handleShareTrip}
+              className="inline-flex items-center gap-1.5 rounded-md border border-rp-border bg-rp-card px-3 py-2 text-xs font-semibold text-rp-text hover:border-rp-primary hover:text-rp-primary"
+            >
+              <Share2 className="h-3.5 w-3.5" />
+              {copiedShare ? 'Link Copied!' : 'Share Trip'}
+            </button>
 
             <button
               type="button"
@@ -341,10 +387,84 @@ export default function LiveMapPage() {
                     {activeTrain.updatedAt}
                   </span>
                 </div>
-                <p className="mt-1 text-xs text-emerald-100">
-                  Currently near <strong>{activeTrain.currentStation}</strong> &middot;{' '}
-                  {activeTrain.nextStationDistanceKm} km to {activeTrain.nextStation}
-                </p>
+                <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-xs text-emerald-100">
+                    Near <strong>{activeTrain.currentStation}</strong> &middot;{' '}
+                    {activeTrain.nextStationDistanceKm} km to {activeTrain.nextStation}
+                  </p>
+                  <span
+                    className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] font-semibold ${
+                      recoveryDelta < 0
+                        ? 'bg-emerald-900/50 text-emerald-100'
+                        : recoveryDelta > 0
+                          ? 'bg-amber-500/20 text-amber-100'
+                          : 'bg-white/15 text-white'
+                    }`}
+                  >
+                    {recoveryDelta < 0 ? (
+                      <>
+                        <TrendingDown className="h-3 w-3" />
+                        Recovering {Math.abs(recoveryDelta)} min
+                      </>
+                    ) : recoveryDelta > 0 ? (
+                      <>
+                        <TrendingUp className="h-3 w-3" />
+                        +{recoveryDelta} min Crossing/Congestion
+                      </>
+                    ) : (
+                      'Holding Schedule'
+                    )}
+                  </span>
+                </div>
+              </div>
+
+              {/* Station Arrival Wake-Up Alarm */}
+              <div className="border-b border-rp-border bg-rp-bg px-4 py-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <div className="flex items-center gap-1.5 font-medium text-rp-text">
+                    <BellRing className="h-3.5 w-3.5 text-rp-primary" />
+                    <span>Station Alarm:</span>
+                    <select
+                      value={alarmStation}
+                      onChange={(e) => setAlarmStation(e.target.value)}
+                      className="rounded border border-rp-border bg-white px-2 py-1 text-xs"
+                    >
+                      {stopsWithCoords
+                        .filter((s) => s.state !== 'passed')
+                        .map((s) => (
+                          <option key={s.code} value={s.code}>
+                            {s.name} ({s.code})
+                          </option>
+                        ))}
+                    </select>
+                    <select
+                      value={alarmLeadMins}
+                      onChange={(e) => setAlarmLeadMins(Number(e.target.value))}
+                      className="rounded border border-rp-border bg-white px-1.5 py-1 text-xs"
+                    >
+                      <option value={10}>10m prior</option>
+                      <option value={15}>15m prior</option>
+                      <option value={30}>30m prior</option>
+                    </select>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={toggleAlarm}
+                    className={`rounded px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                      alarmActive
+                        ? 'bg-rp-primary text-white'
+                        : 'border border-rp-border bg-white text-rp-text hover:border-rp-primary'
+                    }`}
+                  >
+                    {alarmActive ? 'Alarm On' : 'Set Alarm'}
+                  </button>
+                </div>
+                {alarmMessage && (
+                  <p className="mt-1.5 text-[11px] font-medium text-rp-primary">
+                    {alarmMessage}
+                  </p>
+                )}
               </div>
 
               <div className="max-h-[465px] divide-y divide-rp-border overflow-y-auto px-4 py-2">
@@ -358,7 +478,33 @@ export default function LiveMapPage() {
                     stop.actualOrEta !== stop.scheduled &&
                     !stop.statusText?.toLowerCase().includes('on time');
 
-                  return (
+                  const toggleAlarm = () => {
+    const next = !alarmActive;
+    setAlarmActive(next);
+    localStorage.setItem('railpulse_alarm_active', String(next));
+    if (next && 'Notification' in window && Notification.permission === 'default') {
+      Notification.requestPermission().catch(() => {});
+    }
+    const stopName =
+      stopsWithCoords.find((s) => s.code === alarmStation)?.name || alarmStation;
+    setAlarmMessage(
+      next
+        ? `Arrival alarm set for ${stopName} (${alarmLeadMins} min before arrival).`
+        : ''
+    );
+  };
+
+  const handleShareTrip = () => {
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(window.location.href).catch(() => {});
+    }
+    setCopiedShare(true);
+    setTimeout(() => setCopiedShare(false), 2000);
+  };
+
+  const recoveryDelta = activeTrain?.additionalDelayMinutes ?? 0;
+
+  return (
                     <div
                       key={stop.code}
                       className={`relative flex items-stretch gap-3.5 py-3.5 ${
