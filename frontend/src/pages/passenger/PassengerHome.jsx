@@ -116,17 +116,17 @@ export default function PassengerHome() {
               See live train location, expected arrival time, and platform number in one tap.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-2.5">
             <Link
               to="/map"
-              className="inline-flex items-center gap-2 rounded-md bg-white px-4 py-2.5 text-xs font-semibold text-rp-primary transition-transform hover:scale-[1.02] hover:bg-emerald-50"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-white px-4 py-2.5 text-xs font-semibold text-rp-primary transition-transform hover:scale-[1.02] hover:bg-emerald-50 sm:w-auto"
             >
               <Navigation className="h-4 w-4" />
               See Train on Map
             </Link>
             <Link
               to="/stations"
-              className="inline-flex items-center gap-2 rounded-md border border-emerald-300/40 bg-rp-primary-dark/60 px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-rp-primary-dark"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-md border border-emerald-300/40 bg-rp-primary-dark/60 px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-rp-primary-dark sm:w-auto"
             >
               <Building2 className="h-4 w-4" />
               Check Station Platform
@@ -388,7 +388,7 @@ export default function PassengerHome() {
                   </div>
                 </div>
 
-                {/* Simple Route Progress */}
+                {/* Simple Route Progress with Animated Track Bar */}
                 <div className="mt-5 border-t border-rp-border pt-4">
                   <div className="mb-2 flex items-center justify-between text-xs">
                     <span className="font-semibold uppercase tracking-wider text-rp-muted">
@@ -402,6 +402,40 @@ export default function PassengerHome() {
                       {pinnedTrain.totalDistanceKm} km)
                     </span>
                   </div>
+
+                  {/* Visual Animated Track Bar */}
+                  <div className="relative mb-4 h-2.5 w-full rounded-full bg-rp-bg border border-rp-border">
+                    <div
+                      className="rp-track-fill h-full rounded-full transition-all duration-700"
+                      style={{
+                        width: `${Math.min(
+                          100,
+                          Math.round(
+                            (pinnedTrain.distanceCoveredKm / pinnedTrain.totalDistanceKm) * 100
+                          )
+                        )}%`,
+                      }}
+                    />
+                    <div
+                      className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 transition-all duration-700"
+                      style={{
+                        left: `${Math.min(
+                          97,
+                          Math.max(
+                            3,
+                            Math.round(
+                              (pinnedTrain.distanceCoveredKm / pinnedTrain.totalDistanceKm) * 100
+                            )
+                          )
+                        )}%`,
+                      }}
+                    >
+                      <span className="flex h-6 w-6 items-center justify-center rounded-full border-2 border-rp-primary bg-white text-rp-primary shadow-sm animate-rp-train">
+                        <TrainFront className="h-3.5 w-3.5" />
+                      </span>
+                    </div>
+                  </div>
+
                   <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
                     {pinnedTrain.stops
                       ?.filter((s) => s.isMajor)
@@ -462,7 +496,7 @@ export default function PassengerHome() {
                   value={pnrInput}
                   onChange={(e) => setPnrInput(e.target.value)}
                   placeholder="10-digit PNR (e.g. 2849103841)"
-                  className="w-56 rounded-md border border-rp-border bg-rp-bg px-3 py-1.5 text-xs text-rp-text focus:border-rp-primary focus:bg-white focus:outline-none"
+                  className="w-full rounded-md border border-rp-border bg-rp-bg px-3 py-2 text-xs text-rp-text focus:border-rp-primary focus:bg-white focus:outline-none sm:w-56 sm:py-1.5"
                 />
                 <button
                   type="submit"
@@ -505,7 +539,7 @@ export default function PassengerHome() {
               {followedTrains.map((train) => (
                 <div
                   key={train.id}
-                  className="flex flex-col justify-between rounded-lg border border-rp-border bg-rp-card p-4 shadow-xs transition-all hover:-translate-y-0.5 hover:shadow-sm"
+                  className="rp-card-interactive flex flex-col justify-between rounded-lg border border-rp-border bg-rp-card p-4 shadow-xs"
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2">

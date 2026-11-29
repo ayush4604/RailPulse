@@ -16,7 +16,7 @@ export default function StatCard({
           : 'text-rp-muted bg-rp-bg';
 
   return (
-    <div className="rounded-lg border border-rp-border bg-rp-card p-5 shadow-xs transition-shadow hover:shadow-sm">
+    <div className="rp-card-interactive rounded-lg border border-rp-border bg-rp-card p-5 shadow-xs">
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-xs font-medium uppercase tracking-wide text-rp-muted">

@@ -7,15 +7,15 @@ import {
   Sliders,
   ClipboardList,
 } from 'lucide-react';
-import { Sidebar, Navbar, Footer } from '../components';
+import { Sidebar, Navbar, Footer, MobileBottomNav } from '../components';
 import { railService } from '../services/railService';
 
 const ADMIN_NAV_ITEMS = [
-  { label: 'Operations Overview', to: '/admin', end: true, icon: LayoutDashboard },
-  { label: 'Fleet & ETA Monitor', to: '/admin/trains', icon: TrainFront },
-  { label: 'Model & Delay Analytics', to: '/admin/analytics', icon: BarChart3 },
-  { label: 'ETA Simulator', to: '/admin/simulator', badge: 'SIM', icon: Sliders },
-  { label: 'System Alerts & Logs', to: '/admin/logs', icon: ClipboardList },
+  { label: 'Operations Overview', shortLabel: 'Overview', to: '/admin', end: true, icon: LayoutDashboard },
+  { label: 'Fleet & ETA Monitor', shortLabel: 'Fleet', to: '/admin/trains', icon: TrainFront },
+  { label: 'Model & Delay Analytics', shortLabel: 'Analytics', to: '/admin/analytics', icon: BarChart3 },
+  { label: 'ETA Simulator', shortLabel: 'Simulator', to: '/admin/simulator', badge: 'SIM', icon: Sliders },
+  { label: 'System Alerts & Logs', shortLabel: 'Logs', to: '/admin/logs', icon: ClipboardList },
 ];
 
 export default function AdminLayout() {
@@ -54,11 +54,15 @@ export default function AdminLayout() {
           onMarkAllRead={handleMarkAllRead}
         />
 
-        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6">
+        <main className="mx-auto w-full max-w-7xl flex-1 px-3 py-4 pb-22 sm:px-6 sm:py-6 lg:pb-6">
           <Outlet />
         </main>
 
-        <Footer portalName="Railway Operations & Admin Portal" />
+        <div className="pb-16 lg:pb-0">
+          <Footer portalName="Railway Operations & Admin Portal" />
+        </div>
+
+        <MobileBottomNav items={ADMIN_NAV_ITEMS} />
       </div>
     </div>
   );

@@ -33,13 +33,14 @@ export default function Navbar({
           </div>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2">
           <Link
             to={switchPortalTo}
-            className="inline-flex items-center gap-1.5 rounded-md border border-rp-border bg-rp-bg px-3 py-1.5 text-xs font-medium text-rp-text transition-colors hover:border-rp-primary hover:text-rp-primary"
+            className="inline-flex items-center gap-1.5 rounded-md border border-rp-border bg-rp-bg px-2.5 py-1.5 text-xs font-medium text-rp-text transition-colors hover:border-rp-primary hover:text-rp-primary sm:px-3"
           >
             <ArrowRightLeft className="h-3.5 w-3.5" />
-            <span>Switch to {switchPortalLabel}</span>
+            <span className="sm:hidden">{switchPortalLabel.replace(' Portal', '')}</span>
+            <span className="hidden sm:inline">Switch to {switchPortalLabel}</span>
           </Link>
 
           <NotificationDropdown

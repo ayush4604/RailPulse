@@ -110,7 +110,7 @@ export default function SearchTrainsPage() {
           {filteredTrains.map((train) => (
             <div
               key={train.id}
-              className="flex flex-col justify-between gap-4 rounded-xl border border-rp-border bg-rp-card p-5 shadow-xs transition-shadow hover:shadow-sm lg:flex-row lg:items-center"
+              className="rp-card-interactive flex flex-col justify-between gap-4 rounded-xl border border-rp-border bg-rp-card p-5 shadow-xs lg:flex-row lg:items-center"
             >
               <div className="flex items-start gap-4">
                 <div className="flex h-12 w-16 shrink-0 flex-col items-center justify-center rounded-lg bg-rp-primary text-white">

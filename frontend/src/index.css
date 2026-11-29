@@ -32,7 +32,7 @@
 @keyframes rpFadeUp {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(10px);
   }
   to {
     opacity: 1;
@@ -49,10 +49,48 @@
   }
 }
 
+@keyframes rpTrainNudge {
+  0%, 100% {
+    transform: translateX(0);
+  }
+  50% {
+    transform: translateX(3px);
+  }
+}
+
+@keyframes rpTrackShimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
 .animate-rp-fade-up {
-  animation: rpFadeUp 0.35s ease-out both;
+  animation: rpFadeUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .animate-rp-beacon {
   animation: rpPulseBeacon 2s infinite;
+}
+
+.animate-rp-train {
+  animation: rpTrainNudge 2.2s ease-in-out infinite;
+}
+
+.rp-track-fill {
+  background: linear-gradient(90deg, #145A43 0%, #287D70 50%, #145A43 100%);
+  background-size: 200% 100%;
+  animation: rpTrackShimmer 4s linear infinite;
+}
+
+.rp-card-interactive {
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.rp-card-interactive:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(38, 50, 56, 0.08);
+  border-color: #287D70;
 }

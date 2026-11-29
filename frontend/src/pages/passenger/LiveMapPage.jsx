@@ -208,7 +208,7 @@ export default function LiveMapPage() {
                 setSelectedTrainNumber(e.target.value);
                 setCenterTrigger((c) => c + 1);
               }}
-              className="rounded-md border border-rp-border bg-rp-card px-3 py-2 text-xs font-semibold text-rp-text focus:border-rp-primary focus:outline-none"
+              className="w-full rounded-md border border-rp-border bg-rp-card px-3 py-2 text-xs font-semibold text-rp-text focus:border-rp-primary focus:outline-none sm:w-auto"
             >
               {trains.map((t) => (
                 <option key={t.trainNumber} value={t.trainNumber}>
@@ -320,7 +320,7 @@ export default function LiveMapPage() {
                 </div>
               </div>
 
-              <div className="relative h-[500px] w-full">
+              <div className="relative h-[280px] w-full sm:h-[400px] lg:h-[500px]">
                 <MapContainer
                   center={activeTrain.coordinates}
                   zoom={7}
