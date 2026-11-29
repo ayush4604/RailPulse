@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { RefreshCw, Megaphone, SlidersHorizontal } from 'lucide-react';
 import {
   PageHeader,
@@ -8,6 +9,7 @@ import {
   ErrorMessage,
   ConfirmationModal,
 } from '../../components';
+import { RP_SPRING_SNAPPY } from '../../components/motion/MotionPrimitives';
 import { railService } from '../../services/railService';
 
 export default function AdminTrains() {
@@ -127,8 +129,9 @@ export default function AdminTrains() {
       label: 'Actions',
       render: (row) => (
         <div className="flex items-center gap-1.5">
-          <button
+          <motion.button
             type="button"
+            whileTap={{ scale: 0.94 }}
             onClick={(e) => {
               e.stopPropagation();
               setSelectedTrain(row);
@@ -137,9 +140,10 @@ export default function AdminTrains() {
           >
             <RefreshCw className="h-3 w-3" />
             Recalculate
-          </button>
-          <button
+          </motion.button>
+          <motion.button
             type="button"
+            whileTap={{ scale: 0.94 }}
             onClick={(e) => {
               e.stopPropagation();
               setOverrideTrain(row);
@@ -149,7 +153,7 @@ export default function AdminTrains() {
           >
             <SlidersHorizontal className="h-3 w-3" />
             Override
-          </button>
+          </motion.button>
         </div>
       ),
     },
@@ -165,11 +169,18 @@ export default function AdminTrains() {
 
       {error && <ErrorMessage message={error} onRetry={() => loadTrains(query)} />}
 
-      {broadcastFeedback && (
-        <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-medium text-rp-primary">
-          {broadcastFeedback}
-        </div>
-      )}
+      <AnimatePresence>
+        {broadcastFeedback && (
+          <motion.div
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-medium text-rp-primary"
+          >
+            {broadcastFeedback}
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Broadcast Passenger Advisory */}
       <section className="rounded-xl border border-rp-border bg-rp-card p-5 shadow-xs">
@@ -207,12 +218,13 @@ export default function AdminTrains() {
             <option value="warning">Warning</option>
             <option value="danger">Critical</option>
           </select>
-          <button
+          <motion.button
             type="submit"
+            whileTap={{ scale: 0.96 }}
             className="rounded-md bg-rp-primary px-4 py-2 text-xs font-semibold text-white hover:bg-rp-primary-dark sm:col-span-2"
           >
             Publish Alert
-          </button>
+          </motion.button>
         </form>
       </section>
 
@@ -244,55 +256,67 @@ export default function AdminTrains() {
       />
 
       {/* Manual Delay Override Modal */}
-      {overrideTrain && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4"
-          role="dialog"
-          aria-modal="true"
-        >
-          <form
-            onSubmit={handleApplyOverride}
-            className="w-full max-w-md rounded-xl border border-rp-border bg-rp-card p-5 shadow-xl"
+      <AnimatePresence>
+        {overrideTrain && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18 }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4"
+            role="dialog"
+            aria-modal="true"
           >
-            <h3 className="text-base font-semibold text-rp-text">
-              Manual Delay Override — {overrideTrain.trainNumber}
-            </h3>
-            <p className="mt-1 text-xs text-rp-muted">
-              {overrideTrain.name} &middot; Current: +{overrideTrain.delayMinutes} min
-            </p>
+            <motion.form
+              initial={{ opacity: 0, scale: 0.93, y: 14 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.94, y: 12 }}
+              transition={RP_SPRING_SNAPPY}
+              onSubmit={handleApplyOverride}
+              className="w-full max-w-md rounded-xl border border-rp-border bg-rp-card p-5 shadow-xl"
+            >
+              <h3 className="text-base font-semibold text-rp-text">
+                Manual Delay Override — {overrideTrain.trainNumber}
+              </h3>
+              <p className="mt-1 text-xs text-rp-muted">
+                {overrideTrain.name} &middot; Current: +{overrideTrain.delayMinutes} min
+              </p>
 
-            <div className="mt-4">
-              <label className="mb-1 block text-xs font-medium text-rp-muted">
-                Override Delay (Minutes)
-              </label>
-              <input
-                type="number"
-                min={0}
-                max={360}
-                value={overrideDelayMins}
-                onChange={(e) => setOverrideDelayMins(e.target.value)}
-                className="w-full rounded-md border border-rp-border bg-rp-bg px-3 py-2 text-sm text-rp-text focus:border-rp-primary focus:outline-none"
-              />
-            </div>
+              <div className="mt-4">
+                <label className="mb-1 block text-xs font-medium text-rp-muted">
+                  Override Delay (Minutes)
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  max={360}
+                  value={overrideDelayMins}
+                  onChange={(e) => setOverrideDelayMins(e.target.value)}
+                  className="w-full rounded-md border border-rp-border bg-rp-bg px-3 py-2 text-sm text-rp-text focus:border-rp-primary focus:outline-none"
+                />
+              </div>
 
-            <div className="mt-5 flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setOverrideTrain(null)}
-                className="rounded-md border border-rp-border bg-rp-card px-3.5 py-2 text-xs font-medium text-rp-text hover:bg-rp-bg"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                className="rounded-md bg-rp-primary px-3.5 py-2 text-xs font-semibold text-white hover:bg-rp-primary-dark"
-              >
-                Apply & Notify
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
+              <div className="mt-5 flex justify-end gap-2">
+                <motion.button
+                  type="button"
+                  whileTap={{ scale: 0.95 }}
+                  onClick={() => setOverrideTrain(null)}
+                  className="rounded-md border border-rp-border bg-rp-card px-3.5 py-2 text-xs font-medium text-rp-text hover:bg-rp-bg"
+                >
+                  Cancel
+                </motion.button>
+                <motion.button
+                  type="submit"
+                  whileTap={{ scale: 0.95 }}
+                  className="rounded-md bg-rp-primary px-3.5 py-2 text-xs font-semibold text-white hover:bg-rp-primary-dark"
+                >
+                  Apply & Notify
+                </motion.button>
+              </div>
+            </motion.form>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

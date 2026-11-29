@@ -1,4 +1,6 @@
 import { NavLink, useLocation } from 'react-router-dom';
+import { motion } from 'framer-motion';
+import { RP_SPRING_SNAPPY } from './motion/MotionPrimitives';
 
 export default function MobileBottomNav({ items = [] }) {
   const location = useLocation();
@@ -29,16 +31,30 @@ export default function MobileBottomNav({ items = [] }) {
               {({ isActive }) => {
                 const active = isActive || prefixActive;
                 return (
-                  <>
-                    <span
-                      className={`flex h-7 w-10 items-center justify-center rounded-full transition-colors ${
-                        active ? 'bg-emerald-50 text-rp-primary' : ''
-                      }`}
-                    >
-                      {Icon && <Icon className="h-4 w-4" />}
+                  <motion.div
+                    whileTap={{ scale: 0.9 }}
+                    className="flex flex-col items-center gap-0.5"
+                  >
+                    <span className="relative flex h-7 w-11 items-center justify-center">
+                      {active && (
+                        <motion.span
+                          layoutId="mobileBottomNavPill"
+                          transition={RP_SPRING_SNAPPY}
+                          className="absolute inset-0 rounded-full bg-emerald-50"
+                        />
+                      )}
+                      {Icon && (
+                        <Icon
+                          className={`relative z-10 h-4 w-4 ${
+                            active ? 'text-rp-primary' : ''
+                          }`}
+                        />
+                      )}
                     </span>
-                    <span className="max-w-[68px] truncate">{item.shortLabel || item.label}</span>
-                  </>
+                    <span className="max-w-[68px] truncate">
+                      {item.shortLabel || item.label}
+                    </span>
+                  </motion.div>
                 );
               }}
             </NavLink>

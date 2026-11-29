@@ -18,6 +18,9 @@ import {
   StatusBadge,
   LoadingSpinner,
   ErrorMessage,
+  StaggerContainer,
+  StaggerItem,
+  ScrollReveal,
 } from '../../components';
 import { railService } from '../../services/railService';
 
@@ -76,42 +79,50 @@ export default function AdminOverview() {
         subtitle="System-wide ETA prediction accuracy, corridor punctuality, and pipeline health."
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard
-          title="Active Fleet"
-          value={overview.stats.activeTrains}
-          subtitle="Live telemetry streams"
-          icon={TrainFront}
-          trend="100% Sync"
-          trendType="positive"
-        />
-        <StatCard
-          title="On-Time Performance"
-          value={`${overview.stats.onTimePercentage}%`}
-          subtitle="National corridor avg"
-          icon={Gauge}
-          trend="+1.8%"
-          trendType="positive"
-        />
-        <StatCard
-          title="Mean ETA Error"
-          value={`${overview.stats.avgPredictionErrorMin} min`}
-          subtitle="Rolling 6-hour MAE"
-          icon={Clock}
-          trend="Within SLA"
-          trendType="positive"
-        />
-        <StatCard
-          title="Active Corridor Alerts"
-          value={overview.stats.activeAlerts}
-          subtitle="Requires operator review"
-          icon={AlertTriangle}
-          trend="Attention"
-          trendType="warning"
-        />
-      </div>
+      <StaggerContainer className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <StaggerItem>
+          <StatCard
+            title="Active Fleet"
+            value={overview.stats.activeTrains}
+            subtitle="Live telemetry streams"
+            icon={TrainFront}
+            trend="100% Sync"
+            trendType="positive"
+          />
+        </StaggerItem>
+        <StaggerItem>
+          <StatCard
+            title="On-Time Performance"
+            value={`${overview.stats.onTimePercentage}%`}
+            subtitle="National corridor avg"
+            icon={Gauge}
+            trend="+1.8%"
+            trendType="positive"
+          />
+        </StaggerItem>
+        <StaggerItem>
+          <StatCard
+            title="Mean ETA Error"
+            value={`${overview.stats.avgPredictionErrorMin} min`}
+            subtitle="Rolling 6-hour MAE"
+            icon={Clock}
+            trend="Within SLA"
+            trendType="positive"
+          />
+        </StaggerItem>
+        <StaggerItem>
+          <StatCard
+            title="Active Corridor Alerts"
+            value={overview.stats.activeAlerts}
+            subtitle="Requires operator review"
+            icon={AlertTriangle}
+            trend="Attention"
+            trendType="warning"
+          />
+        </StaggerItem>
+      </StaggerContainer>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <ScrollReveal className="grid gap-6 lg:grid-cols-2">
         <div className="rounded-lg border border-rp-border bg-rp-card p-5 shadow-xs">
           <h2 className="text-sm font-semibold text-rp-text">
             ETA Prediction Accuracy Trend (%)
@@ -158,14 +169,14 @@ export default function AdminOverview() {
             </ResponsiveContainer>
           </div>
         </div>
-      </div>
+      </ScrollReveal>
 
-      <div>
+      <ScrollReveal>
         <h2 className="mb-3 text-sm font-semibold text-rp-text">
           Recent System Events
         </h2>
         <DataTable columns={logColumns} data={overview.logs} />
-      </div>
+      </ScrollReveal>
     </div>
   );
 }

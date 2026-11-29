@@ -1,4 +1,5 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { MotionConfig } from 'framer-motion';
 import PassengerLayout from './layouts/PassengerLayout';
 import AdminLayout from './layouts/AdminLayout';
 import PassengerHome from './pages/passenger/PassengerHome';
@@ -15,31 +16,33 @@ import AdminLogs from './pages/admin/AdminLogs';
 
 export default function App() {
   return (
-    <BrowserRouter>
-      <Routes>
-        {/* Passenger Portal */}
-        <Route path="/" element={<PassengerLayout />}>
-          <Route index element={<PassengerHome />} />
-          <Route path="search" element={<SearchTrainsPage />} />
-          <Route path="trains" element={<Navigate to="/trains/12952" replace />} />
-          <Route path="trains/:trainNumber" element={<TrainDetailsPage />} />
-          <Route path="map" element={<LiveMapPage />} />
-          <Route path="stations" element={<StationsPage />} />
-          <Route path="alerts" element={<AlertsPage />} />
-        </Route>
+    <MotionConfig reducedMotion="user">
+      <BrowserRouter>
+        <Routes>
+          {/* Passenger Portal */}
+          <Route path="/" element={<PassengerLayout />}>
+            <Route index element={<PassengerHome />} />
+            <Route path="search" element={<SearchTrainsPage />} />
+            <Route path="trains" element={<Navigate to="/trains/12952" replace />} />
+            <Route path="trains/:trainNumber" element={<TrainDetailsPage />} />
+            <Route path="map" element={<LiveMapPage />} />
+            <Route path="stations" element={<StationsPage />} />
+            <Route path="alerts" element={<AlertsPage />} />
+          </Route>
 
-        {/* Admin Portal */}
-        <Route path="/admin" element={<AdminLayout />}>
-          <Route index element={<AdminOverview />} />
-          <Route path="trains" element={<AdminTrains />} />
-          <Route path="analytics" element={<AdminAnalytics />} />
-          <Route path="simulator" element={<EtaSimulator />} />
-          <Route path="logs" element={<AdminLogs />} />
-        </Route>
+          {/* Admin Portal */}
+          <Route path="/admin" element={<AdminLayout />}>
+            <Route index element={<AdminOverview />} />
+            <Route path="trains" element={<AdminTrains />} />
+            <Route path="analytics" element={<AdminAnalytics />} />
+            <Route path="simulator" element={<EtaSimulator />} />
+            <Route path="logs" element={<AdminLogs />} />
+          </Route>
 
-        {/* Fallback */}
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
-    </BrowserRouter>
+          {/* Fallback */}
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </BrowserRouter>
+    </MotionConfig>
   );
 }

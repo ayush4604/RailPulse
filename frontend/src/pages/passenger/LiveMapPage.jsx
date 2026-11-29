@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   MapContainer,
   TileLayer,
@@ -23,6 +24,15 @@ import {
   TrendingUp,
   CloudRain,
 } from 'lucide-react';
+import {
+  PageHeader,
+  LoadingSpinner,
+  ErrorMessage,
+  StatusBadge,
+  AnimatedCounter,
+} from '../../components';
+import { RP_EASE, RP_SPRING_GENTLE } from '../../components/motion/MotionPrimitives';
+import { railService } from '../../services/railService';
 
 const WEATHER_ZONES = [
   {
@@ -44,17 +54,10 @@ const WEATHER_ZONES = [
     impact: 'Speed cap 75 km/h • +12–18 min delay risk',
   },
 ];
-import {
-  PageHeader,
-  LoadingSpinner,
-  ErrorMessage,
-  StatusBadge,
-} from '../../components';
-import { railService } from '../../services/railService';
 
 const TRAIN_ICON = L.divIcon({
   className: 'railpulse-train-marker',
-  html: `<div style="display:flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:9999px;background:#FFFFFF;border:3px solid #145A43;box-shadow:0 2px 8px rgba(0,0,0,0.28);color:#145A43;">
+  html: `<div style="display:flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:9999px;background:#FFFFFF;border:3px solid #145A43;box-shadow:0 0 0 6px rgba(20,90,67,0.2),0 2px 8px rgba(0,0,0,0.28);color:#145A43;">
     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect width="16" height="16" x="4" y="3" rx="2"/><path d="M4 11h16"/><path d="M12 3v8"/><path d="m8 19-2 3"/><path d="m18 22-2-3"/><path d="M8 15h.01"/><path d="M16 15h.01"/></svg>
   </div>`,
   iconSize: [32, 32],
@@ -186,7 +189,7 @@ export default function LiveMapPage() {
   const recoveryDelta = activeTrain?.additionalDelayMinutes ?? 0;
 
   return (
-    <div className="space-y-5 animate-rp-fade-up">
+    <div className="space-y-5">
       <PageHeader
         breadcrumb="Free Live Train Map"
         title={
@@ -217,23 +220,25 @@ export default function LiveMapPage() {
               ))}
             </select>
 
-            <button
+            <motion.button
               type="button"
+              whileTap={{ scale: 0.95 }}
               onClick={handleShareTrip}
               className="inline-flex items-center gap-1.5 rounded-md border border-rp-border bg-rp-card px-3 py-2 text-xs font-semibold text-rp-text hover:border-rp-primary hover:text-rp-primary"
             >
               <Share2 className="h-3.5 w-3.5" />
               {copiedShare ? 'Link Copied!' : 'Share Trip'}
-            </button>
+            </motion.button>
 
-            <button
+            <motion.button
               type="button"
+              whileTap={{ scale: 0.95 }}
               onClick={loadMapData}
               className="inline-flex items-center gap-1.5 rounded-md border border-rp-border bg-rp-card px-3 py-2 text-xs font-semibold text-rp-text hover:border-rp-primary hover:text-rp-primary"
             >
               <RefreshCw className="h-3.5 w-3.5" />
               Refresh
-            </button>
+            </motion.button>
           </div>
         }
       />
@@ -242,19 +247,27 @@ export default function LiveMapPage() {
 
       {activeTrain && (
         <div className="grid gap-3 sm:grid-cols-3">
-          <div className="flex items-center gap-3 rounded-lg border border-rp-border bg-rp-card px-4 py-3 shadow-xs">
+          <motion.div
+            whileHover={{ y: -2 }}
+            transition={RP_SPRING_GENTLE}
+            className="flex items-center gap-3 rounded-lg border border-rp-border bg-rp-card px-4 py-3 shadow-xs"
+          >
             <Gauge className="h-5 w-5 text-rp-primary" />
             <div>
               <p className="text-[11px] font-semibold uppercase text-rp-muted">
                 Current Speed
               </p>
               <p className="text-base font-bold text-rp-text tabular-nums">
-                {activeTrain.speedKmph} km/h
+                <AnimatedCounter value={activeTrain.speedKmph} /> km/h
               </p>
             </div>
-          </div>
+          </motion.div>
 
-          <div className="flex items-center gap-3 rounded-lg border border-rp-border bg-rp-card px-4 py-3 shadow-xs">
+          <motion.div
+            whileHover={{ y: -2 }}
+            transition={RP_SPRING_GENTLE}
+            className="flex items-center gap-3 rounded-lg border border-rp-border bg-rp-card px-4 py-3 shadow-xs"
+          >
             <MapPin className="h-5 w-5 text-rp-secondary" />
             <div>
               <p className="text-[11px] font-semibold uppercase text-rp-muted">
@@ -264,9 +277,13 @@ export default function LiveMapPage() {
                 {activeTrain.nextStation} (PF {activeTrain.nextStationPlatform})
               </p>
             </div>
-          </div>
+          </motion.div>
 
-          <div className="flex items-center justify-between gap-3 rounded-lg border border-rp-border bg-rp-card px-4 py-3 shadow-xs">
+          <motion.div
+            whileHover={{ y: -2 }}
+            transition={RP_SPRING_GENTLE}
+            className="flex items-center justify-between gap-3 rounded-lg border border-rp-border bg-rp-card px-4 py-3 shadow-xs"
+          >
             <div className="flex items-center gap-3">
               <Clock className="h-5 w-5 text-rp-primary" />
               <div>
@@ -279,7 +296,7 @@ export default function LiveMapPage() {
               </div>
             </div>
             <StatusBadge status={activeTrain.status} />
-          </div>
+          </motion.div>
         </div>
       )}
 
@@ -298,8 +315,9 @@ export default function LiveMapPage() {
                   {activeTrain.destination.code})
                 </span>
                 <div className="flex flex-wrap items-center gap-3 text-rp-muted">
-                  <button
+                  <motion.button
                     type="button"
+                    whileTap={{ scale: 0.94 }}
                     onClick={() => setShowWeatherOverlay((w) => !w)}
                     className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[11px] font-semibold transition-colors ${
                       showWeatherOverlay
@@ -309,7 +327,7 @@ export default function LiveMapPage() {
                   >
                     <CloudRain className="h-3 w-3" />
                     Weather & Fog
-                  </button>
+                  </motion.button>
                   <span className="inline-flex items-center gap-1.5">
                     <span className="h-1 w-4 rounded bg-rp-primary" /> Covered
                   </span>
@@ -319,6 +337,19 @@ export default function LiveMapPage() {
                   </span>
                 </div>
               </div>
+
+              <AnimatePresence>
+                {showWeatherOverlay && (
+                  <motion.div
+                    initial={{ opacity: 0, height: 0 }}
+                    animate={{ opacity: 1, height: 'auto' }}
+                    exit={{ opacity: 0, height: 0 }}
+                    className="overflow-hidden border-b border-amber-200 bg-amber-50 px-4 py-2 text-[11px] text-amber-900"
+                  >
+                    Weather Radar On: Showing Coastal Rain & Northern Fog speed-cap zones on map. Tap circles for details.
+                  </motion.div>
+                )}
+              </AnimatePresence>
 
               <div className="relative h-[280px] w-full sm:h-[400px] lg:h-[500px]">
                 <MapContainer
@@ -421,14 +452,16 @@ export default function LiveMapPage() {
                 </MapContainer>
 
                 {/* Floating Center-on-Train Button */}
-                <button
+                <motion.button
                   type="button"
+                  whileHover={{ scale: 1.08 }}
+                  whileTap={{ scale: 0.92 }}
                   onClick={() => setCenterTrigger((c) => c + 1)}
                   title="Center map on train"
                   className="absolute right-3 bottom-5 z-[400] flex h-10 w-10 items-center justify-center rounded-full border border-rp-border bg-white text-rp-primary shadow-md transition-colors hover:bg-rp-bg"
                 >
                   <LocateFixed className="h-5 w-5" />
-                </button>
+                </motion.button>
               </div>
             </div>
 
@@ -437,7 +470,12 @@ export default function LiveMapPage() {
               <div className="border-b border-rp-border bg-rp-primary px-4 py-3 text-white">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <TrainFront className="h-4 w-4" />
+                    <motion.span
+                      animate={{ x: [0, 3, 0] }}
+                      transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
+                    >
+                      <TrainFront className="h-4 w-4" />
+                    </motion.span>
                     <span className="text-sm font-semibold">
                       Live Train Running Status
                     </span>
@@ -481,7 +519,12 @@ export default function LiveMapPage() {
               <div className="border-b border-rp-border bg-rp-bg px-4 py-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                   <div className="flex items-center gap-1.5 font-medium text-rp-text">
-                    <BellRing className="h-3.5 w-3.5 text-rp-primary" />
+                    <motion.span
+                      animate={alarmActive ? { rotate: [-12, 12, -12, 0] } : undefined}
+                      transition={{ duration: 0.7, repeat: Infinity, repeatDelay: 2 }}
+                    >
+                      <BellRing className="h-3.5 w-3.5 text-rp-primary" />
+                    </motion.span>
                     <span>Station Alarm:</span>
                     <select
                       value={alarmStation}
@@ -507,8 +550,9 @@ export default function LiveMapPage() {
                     </select>
                   </div>
 
-                  <button
+                  <motion.button
                     type="button"
+                    whileTap={{ scale: 0.94 }}
                     onClick={toggleAlarm}
                     className={`rounded px-2.5 py-1 text-[11px] font-semibold transition-colors ${
                       alarmActive
@@ -517,13 +561,20 @@ export default function LiveMapPage() {
                     }`}
                   >
                     {alarmActive ? 'Alarm On' : 'Set Alarm'}
-                  </button>
+                  </motion.button>
                 </div>
-                {alarmMessage && (
-                  <p className="mt-1.5 text-[11px] font-medium text-rp-primary">
-                    {alarmMessage}
-                  </p>
-                )}
+                <AnimatePresence>
+                  {alarmMessage && (
+                    <motion.p
+                      initial={{ opacity: 0, y: -4 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0 }}
+                      className="mt-1.5 text-[11px] font-medium text-rp-primary"
+                    >
+                      {alarmMessage}
+                    </motion.p>
+                  )}
+                </AnimatePresence>
               </div>
 
               <div className="max-h-[465px] divide-y divide-rp-border overflow-y-auto px-4 py-2">
@@ -537,35 +588,12 @@ export default function LiveMapPage() {
                     stop.actualOrEta !== stop.scheduled &&
                     !stop.statusText?.toLowerCase().includes('on time');
 
-                  const toggleAlarm = () => {
-    const next = !alarmActive;
-    setAlarmActive(next);
-    localStorage.setItem('railpulse_alarm_active', String(next));
-    if (next && 'Notification' in window && Notification.permission === 'default') {
-      Notification.requestPermission().catch(() => {});
-    }
-    const stopName =
-      stopsWithCoords.find((s) => s.code === alarmStation)?.name || alarmStation;
-    setAlarmMessage(
-      next
-        ? `Arrival alarm set for ${stopName} (${alarmLeadMins} min before arrival).`
-        : ''
-    );
-  };
-
-  const handleShareTrip = () => {
-    if (navigator.clipboard) {
-      navigator.clipboard.writeText(window.location.href).catch(() => {});
-    }
-    setCopiedShare(true);
-    setTimeout(() => setCopiedShare(false), 2000);
-  };
-
-  const recoveryDelta = activeTrain?.additionalDelayMinutes ?? 0;
-
-  return (
-                    <div
+                  return (
+                    <motion.div
                       key={stop.code}
+                      initial={{ opacity: 0, x: -8 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ duration: 0.25, delay: Math.min(idx * 0.04, 0.3), ease: RP_EASE }}
                       className={`relative flex items-stretch gap-3.5 py-3.5 ${
                         isCurrent ? ' -mx-4 bg-emerald-50/60 px-4' : ''
                       }`}
@@ -593,8 +621,19 @@ export default function LiveMapPage() {
 
                         {/* Node or Live Train Icon */}
                         {isCurrent ? (
-                          <span className="relative z-10 flex h-7 w-7 items-center justify-center rounded-full border-2 border-rp-primary bg-white text-rp-primary shadow-sm animate-rp-beacon">
-                            <TrainFront className="h-4 w-4" />
+                          <span className="relative z-10 flex h-7 w-7 items-center justify-center">
+                            <motion.span
+                              animate={{ scale: [1, 1.55, 1], opacity: [0.55, 0, 0.55] }}
+                              transition={{ duration: 1.8, repeat: Infinity }}
+                              className="absolute inset-0 rounded-full bg-rp-primary"
+                            />
+                            <motion.span
+                              animate={{ y: [0, -1.5, 0] }}
+                              transition={{ duration: 1.5, repeat: Infinity }}
+                              className="relative flex h-7 w-7 items-center justify-center rounded-full border-2 border-rp-primary bg-white text-rp-primary shadow-sm"
+                            >
+                              <TrainFront className="h-4 w-4" />
+                            </motion.span>
                           </span>
                         ) : (
                           <span
@@ -653,7 +692,7 @@ export default function LiveMapPage() {
                           {stop.relativeNote || `Sched ${stop.scheduled}`}
                         </p>
                       </div>
-                    </div>
+                    </motion.div>
                   );
                 })}
               </div>

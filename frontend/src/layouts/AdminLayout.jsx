@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Outlet } from 'react-router-dom';
+import { Outlet, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard,
   TrainFront,
@@ -7,7 +7,13 @@ import {
   Sliders,
   ClipboardList,
 } from 'lucide-react';
-import { Sidebar, Navbar, Footer, MobileBottomNav } from '../components';
+import {
+  Sidebar,
+  Navbar,
+  Footer,
+  MobileBottomNav,
+  PageTransition,
+} from '../components';
 import { railService } from '../services/railService';
 
 const ADMIN_NAV_ITEMS = [
@@ -19,6 +25,7 @@ const ADMIN_NAV_ITEMS = [
 ];
 
 export default function AdminLayout() {
+  const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
 
@@ -55,7 +62,9 @@ export default function AdminLayout() {
         />
 
         <main className="mx-auto w-full max-w-7xl flex-1 px-3 py-4 pb-22 sm:px-6 sm:py-6 lg:pb-6">
-          <Outlet />
+          <PageTransition pageKey={location.pathname}>
+            <Outlet />
+          </PageTransition>
         </main>
 
         <div className="pb-16 lg:pb-0">

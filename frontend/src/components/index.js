@@ -12,3 +12,16 @@ export { default as EmptyState } from './EmptyState';
 export { default as ErrorMessage } from './ErrorMessage';
 export { default as ConfirmationModal } from './ConfirmationModal';
 export { default as NotificationDropdown } from './NotificationDropdown';
+export {
+  PageTransition,
+  ScrollReveal,
+  StaggerContainer,
+  StaggerItem,
+  AnimatedCounter,
+  SegmentedPillGroup,
+} from './motion/MotionPrimitives';
+export {
+  AnimatedTrainTrack,
+  FeatureVisualExplainer,
+  DelayRecoveryVisual,
+} from './motion/RailwayExplainers';

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import { ArrowRight, Navigation, TrainFront, Calendar } from 'lucide-react';
 import {
   PageHeader,
@@ -8,7 +9,11 @@ import {
   LoadingSpinner,
   EmptyState,
   ErrorMessage,
+  SegmentedPillGroup,
+  StaggerContainer,
+  StaggerItem,
 } from '../../components';
+import { RP_SPRING_GENTLE } from '../../components/motion/MotionPrimitives';
 import { railService } from '../../services/railService';
 import { getSavedUserCity, trainMatchesCity } from '../../utils/locationHelper';
 
@@ -61,7 +66,7 @@ export default function SearchTrainsPage() {
     });
 
   return (
-    <div className="space-y-6 animate-rp-fade-up">
+    <div className="space-y-6">
       <PageHeader
         breadcrumb="Search All Trains"
         title="Find Any Train & When It Will Reach"
@@ -96,20 +101,13 @@ export default function SearchTrainsPage() {
           <span className="text-xs font-semibold uppercase tracking-wider text-rp-muted">
             Train Type:
           </span>
-          {TRAIN_TYPES.map((type) => (
-            <button
-              key={type}
-              type="button"
-              onClick={() => setSelectedType(type)}
-              className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
-                selectedType === type
-                  ? 'bg-rp-primary text-white'
-                  : 'border border-rp-border bg-rp-bg text-rp-text hover:border-rp-primary'
-              }`}
-            >
-              {type}
-            </button>
-          ))}
+          <SegmentedPillGroup
+            options={TRAIN_TYPES}
+            value={selectedType}
+            onChange={setSelectedType}
+            layoutId="searchTrainTypePill"
+            variant="pill"
+          />
         </div>
       </div>
 
@@ -129,101 +127,116 @@ export default function SearchTrainsPage() {
             sorted by predicted arrival
           </p>
 
-          {filteredTrains.map((train) => (
-            <div
-              key={train.id}
-              className="rp-card-interactive flex flex-col justify-between gap-4 rounded-xl border border-rp-border bg-rp-card p-5 shadow-xs lg:flex-row lg:items-center"
-            >
-              <div className="flex items-start gap-4">
-                <div className="flex h-12 w-16 shrink-0 flex-col items-center justify-center rounded-lg bg-rp-primary text-white">
-                  <span className="text-[10px] uppercase opacity-80">Train</span>
-                  <span className="text-sm font-bold tabular-nums">
-                    {train.trainNumber}
-                  </span>
-                </div>
-
-                <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="text-base font-semibold text-rp-text">
-                      {train.name}
-                    </h2>
-                    <span className="rounded bg-rp-bg px-2 py-0.5 text-[11px] font-medium text-rp-secondary">
-                      {train.type}
-                    </span>
-                    {userCity && trainMatchesCity(train, userCity) && (
-                      <span className="rounded bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-rp-primary">
-                        Near {userCity.name}
+          <StaggerContainer key={`${selectedType}-${query}`} className="space-y-3">
+            {filteredTrains.map((train) => (
+              <StaggerItem key={train.id}>
+                <motion.div
+                  whileHover={{ y: -3, boxShadow: '0 8px 20px rgba(38, 50, 56, 0.08)' }}
+                  transition={RP_SPRING_GENTLE}
+                  className="flex flex-col justify-between gap-4 rounded-xl border border-rp-border bg-rp-card p-5 shadow-xs transition-colors hover:border-rp-secondary lg:flex-row lg:items-center"
+                >
+                  <div className="flex items-start gap-4">
+                    <div className="flex h-12 w-16 shrink-0 flex-col items-center justify-center rounded-lg bg-rp-primary text-white">
+                      <span className="text-[10px] uppercase opacity-80">Train</span>
+                      <span className="text-sm font-bold tabular-nums">
+                        {train.trainNumber}
                       </span>
-                    )}
+                    </div>
+
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h2 className="text-base font-semibold text-rp-text">
+                          {train.name}
+                        </h2>
+                        <span className="rounded bg-rp-bg px-2 py-0.5 text-[11px] font-medium text-rp-secondary">
+                          {train.type}
+                        </span>
+                        {userCity && trainMatchesCity(train, userCity) && (
+                          <span className="rounded bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-rp-primary">
+                            Near {userCity.name}
+                          </span>
+                        )}
+                      </div>
+                      <p className="mt-1 flex items-center gap-1.5 text-xs text-rp-muted">
+                        <TrainFront className="h-3.5 w-3.5 text-rp-primary" />
+                        Current Status:{' '}
+                        <strong className="text-rp-text">{train.currentStation}</strong>
+                      </p>
+                    </div>
                   </div>
-                  <p className="mt-1 flex items-center gap-1.5 text-xs text-rp-muted">
-                    <TrainFront className="h-3.5 w-3.5 text-rp-primary" />
-                    Current Status: <strong className="text-rp-text">{train.currentStation}</strong>
-                  </p>
-                </div>
-              </div>
 
-              <div className="flex flex-wrap items-center gap-6 text-sm">
-                <div>
-                  <p className="text-[11px] uppercase text-rp-muted">Departs</p>
-                  <p className="font-semibold text-rp-text tabular-nums">
-                    {train.departureTime}
-                  </p>
-                  <p className="text-xs text-rp-muted">
-                    {train.origin.name} ({train.origin.code})
-                  </p>
-                </div>
+                  <div className="flex flex-wrap items-center gap-6 text-sm">
+                    <div>
+                      <p className="text-[11px] uppercase text-rp-muted">Departs</p>
+                      <p className="font-semibold text-rp-text tabular-nums">
+                        {train.departureTime}
+                      </p>
+                      <p className="text-xs text-rp-muted">
+                        {train.origin.name} ({train.origin.code})
+                      </p>
+                    </div>
 
-                <div className="flex flex-col items-center text-xs text-rp-muted">
-                  <span>{train.duration}</span>
-                  <ArrowRight className="my-0.5 h-4 w-4 text-rp-secondary" />
-                </div>
+                    <div className="flex flex-col items-center text-xs text-rp-muted">
+                      <span>{train.duration}</span>
+                      <motion.div
+                        animate={{ x: [0, 4, 0] }}
+                        transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
+                      >
+                        <ArrowRight className="my-0.5 h-4 w-4 text-rp-secondary" />
+                      </motion.div>
+                    </div>
 
-                <div>
-                  <p className="text-[11px] uppercase text-rp-muted">Scheduled</p>
-                  <p className="font-semibold text-rp-text tabular-nums">
-                    {train.scheduledArrival}
-                  </p>
-                  <p className="text-xs text-rp-muted">
-                    {train.destination.name} ({train.destination.code})
-                  </p>
-                </div>
-              </div>
+                    <div>
+                      <p className="text-[11px] uppercase text-rp-muted">Scheduled</p>
+                      <p className="font-semibold text-rp-text tabular-nums">
+                        {train.scheduledArrival}
+                      </p>
+                      <p className="text-xs text-rp-muted">
+                        {train.destination.name} ({train.destination.code})
+                      </p>
+                    </div>
+                  </div>
 
-              <div className="flex flex-col items-start gap-2 border-t border-rp-border pt-3 lg:items-end lg:border-t-0 lg:pt-0">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-rp-muted">
-                  Smart Estimated Arrival
-                </p>
-                <div className="flex items-center gap-2">
-                  <span className="text-lg font-bold text-rp-text tabular-nums">
-                    {train.predictedEta}
-                  </span>
-                  <StatusBadge status={train.status} />
-                </div>
-                {train.etaRange && (
-                  <p className="text-[11px] text-rp-muted tabular-nums">
-                    Range: <strong className="text-rp-text">{train.etaRange}</strong> &middot;{' '}
-                    {train.remainingMinutes} min remaining
-                  </p>
-                )}
-                <div className="flex items-center gap-2">
-                  <Link
-                    to={`/trains/${train.trainNumber}`}
-                    className="rounded-md border border-rp-border bg-rp-bg px-3 py-1.5 text-xs font-semibold text-rp-text hover:border-rp-primary hover:text-rp-primary"
-                  >
-                    Train Details
-                  </Link>
-                  <Link
-                    to="/map"
-                    className="inline-flex items-center gap-1 rounded-md bg-rp-primary px-3 py-1.5 text-xs font-semibold text-white hover:bg-rp-primary-dark"
-                  >
-                    <Navigation className="h-3.5 w-3.5" />
-                    Track Live
-                  </Link>
-                </div>
-              </div>
-            </div>
-          ))}
+                  <div className="flex flex-col items-start gap-2 border-t border-rp-border pt-3 lg:items-end lg:border-t-0 lg:pt-0">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-rp-muted">
+                      Smart Estimated Arrival
+                    </p>
+                    <div className="flex items-center gap-2">
+                      <span className="text-lg font-bold text-rp-text tabular-nums">
+                        {train.predictedEta}
+                      </span>
+                      <StatusBadge status={train.status} />
+                    </div>
+                    {train.etaRange && (
+                      <p className="text-[11px] text-rp-muted tabular-nums">
+                        Range: <strong className="text-rp-text">{train.etaRange}</strong> &middot;{' '}
+                        {train.remainingMinutes} min remaining
+                      </p>
+                    )}
+                    <div className="flex items-center gap-2">
+                      <motion.div whileTap={{ scale: 0.95 }}>
+                        <Link
+                          to={`/trains/${train.trainNumber}`}
+                          className="inline-block rounded-md border border-rp-border bg-rp-bg px-3 py-1.5 text-xs font-semibold text-rp-text hover:border-rp-primary hover:text-rp-primary"
+                        >
+                          Train Details
+                        </Link>
+                      </motion.div>
+                      <motion.div whileTap={{ scale: 0.95 }}>
+                        <Link
+                          to="/map"
+                          className="inline-flex items-center gap-1 rounded-md bg-rp-primary px-3 py-1.5 text-xs font-semibold text-white hover:bg-rp-primary-dark"
+                        >
+                          <Navigation className="h-3.5 w-3.5" />
+                          Track Live
+                        </Link>
+                      </motion.div>
+                    </div>
+                  </div>
+                </motion.div>
+              </StaggerItem>
+            ))}
+          </StaggerContainer>
         </div>
       )}
     </div>

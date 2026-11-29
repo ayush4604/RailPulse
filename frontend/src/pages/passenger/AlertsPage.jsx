@@ -1,11 +1,15 @@
 import { useEffect, useState } from 'react';
+import { motion } from 'framer-motion';
 import {
   PageHeader,
   LoadingSpinner,
   EmptyState,
   ErrorMessage,
   StatusBadge,
+  StaggerContainer,
+  StaggerItem,
 } from '../../components';
+import { RP_SPRING_GENTLE } from '../../components/motion/MotionPrimitives';
 import { railService } from '../../services/railService';
 
 export default function AlertsPage() {
@@ -37,7 +41,7 @@ export default function AlertsPage() {
   };
 
   return (
-    <div className="space-y-6 animate-rp-fade-up">
+    <div className="space-y-6">
       <PageHeader
         breadcrumb="Delays & Help"
         title="Train Delays & Important Messages"
@@ -54,28 +58,31 @@ export default function AlertsPage() {
           description="All monitored corridors are currently operating normally."
         />
       ) : (
-        <div className="space-y-3">
+        <StaggerContainer className="space-y-3">
           {alerts.map((alert) => (
-            <div
-              key={alert.id}
-              className="rounded-lg border border-rp-border bg-rp-card p-4 shadow-xs"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-sm font-semibold text-rp-text">
-                  {alert.title}
-                </h3>
-                <div className="flex items-center gap-2">
-                  <StatusBadge
-                    status={severityToStatus(alert.severity)}
-                    label={alert.severity.toUpperCase()}
-                  />
-                  <span className="text-xs text-rp-muted">{alert.timestamp}</span>
+            <StaggerItem key={alert.id}>
+              <motion.div
+                whileHover={{ y: -2, boxShadow: '0 6px 16px rgba(38, 50, 56, 0.06)' }}
+                transition={RP_SPRING_GENTLE}
+                className="rounded-lg border border-rp-border bg-rp-card p-4 shadow-xs transition-colors hover:border-rp-secondary"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-sm font-semibold text-rp-text">
+                    {alert.title}
+                  </h3>
+                  <div className="flex items-center gap-2">
+                    <StatusBadge
+                      status={severityToStatus(alert.severity)}
+                      label={alert.severity.toUpperCase()}
+                    />
+                    <span className="text-xs text-rp-muted">{alert.timestamp}</span>
+                  </div>
                 </div>
-              </div>
-              <p className="mt-2 text-sm text-rp-muted">{alert.message}</p>
-            </div>
+                <p className="mt-2 text-sm text-rp-muted">{alert.message}</p>
+              </motion.div>
+            </StaggerItem>
           ))}
-        </div>
+        </StaggerContainer>
       )}
     </div>
   );

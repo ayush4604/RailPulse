@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { motion } from 'framer-motion';
 import {
   ResponsiveContainer,
   BarChart,
@@ -15,7 +16,13 @@ import {
   StatusBadge,
   LoadingSpinner,
   ErrorMessage,
+  SegmentedPillGroup,
+  StaggerContainer,
+  StaggerItem,
+  ScrollReveal,
+  AnimatedCounter,
 } from '../../components';
+import { RP_EASE } from '../../components/motion/MotionPrimitives';
 import { railService } from '../../services/railService';
 import { getSavedUserCity } from '../../utils/locationHelper';
 
@@ -57,6 +64,11 @@ export default function StationsPage() {
     );
   });
 
+  const stationOptions = stations.map((s) => ({
+    value: s.code,
+    label: `${s.name} (${s.code})`,
+  }));
+
   const arrivalColumns = [
     {
       key: 'trainNo',
@@ -97,7 +109,7 @@ export default function StationsPage() {
   ];
 
   return (
-    <div className="space-y-6 animate-rp-fade-up">
+    <div className="space-y-6">
       <PageHeader
         breadcrumb="Station & Platform Board"
         title="Station Arrival & Platform Board"
@@ -118,20 +130,13 @@ export default function StationsPage() {
                   <span className="text-xs font-semibold uppercase tracking-wider text-rp-muted">
                     Pick Station:
                   </span>
-                  {stations.map((s) => (
-                    <button
-                      key={s.code}
-                      type="button"
-                      onClick={() => setSelectedCode(s.code)}
-                      className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
-                        s.code === station.code
-                          ? 'bg-rp-primary text-white'
-                          : 'border border-rp-border bg-rp-bg text-rp-text hover:border-rp-primary'
-                      }`}
-                    >
-                      {s.name} ({s.code})
-                    </button>
-                  ))}
+                  <SegmentedPillGroup
+                    options={stationOptions}
+                    value={station.code}
+                    onChange={setSelectedCode}
+                    layoutId="stationsPickerPill"
+                    variant="pill"
+                  />
                 </div>
 
                 <select
@@ -149,120 +154,128 @@ export default function StationsPage() {
               </div>
             </section>
 
-            {/* 2. Arriving Trains & Platform Table (Most Important — Front & Center) */}
-            <section className="space-y-3">
-              <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
-                <div>
-                  <h2 className="text-base font-semibold text-rp-text">
-                    Trains Coming to {station.name} ({station.code})
-                  </h2>
-                  <p className="text-xs text-rp-muted">
-                    Check platform number and expected arrival time before boarding.
-                  </p>
+            {/* Keyed station view transition */}
+            <motion.div
+              key={station.code}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.25, ease: RP_EASE }}
+              className="space-y-6"
+            >
+              {/* 2. Arriving Trains & Platform Table */}
+              <section className="space-y-3">
+                <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
+                  <div>
+                    <h2 className="text-base font-semibold text-rp-text">
+                      Trains Coming to {station.name} ({station.code})
+                    </h2>
+                    <p className="text-xs text-rp-muted">
+                      Check platform number and expected arrival time before boarding.
+                    </p>
+                  </div>
+                  <input
+                    type="text"
+                    value={corridorQuery}
+                    onChange={(e) => setCorridorQuery(e.target.value)}
+                    placeholder="Filter by destination or train (e.g. MMCT)..."
+                    className="w-full rounded-md border border-rp-border bg-rp-card px-3 py-2 text-xs text-rp-text focus:border-rp-primary focus:outline-none sm:w-72"
+                  />
                 </div>
-                <input
-                  type="text"
-                  value={corridorQuery}
-                  onChange={(e) => setCorridorQuery(e.target.value)}
-                  placeholder="Filter by destination or train (e.g. MMCT)..."
-                  className="w-full rounded-md border border-rp-border bg-rp-card px-3 py-2 text-xs text-rp-text focus:border-rp-primary focus:outline-none sm:w-72"
+                <DataTable
+                  columns={arrivalColumns}
+                  data={filteredArrivals}
+                  keyField="trainNo"
                 />
-              </div>
-              <DataTable
-                columns={arrivalColumns}
-                data={filteredArrivals}
-                keyField="trainNo"
-              />
-            </section>
+              </section>
 
-            {/* 3. Platform Occupancy Grid */}
-            <section className="rounded-xl border border-rp-border bg-rp-card p-5 shadow-xs">
-              <h2 className="text-sm font-semibold text-rp-text">
-                Platform Status ({station.platforms} Platforms at {station.name})
-              </h2>
-              <p className="mt-0.5 text-xs text-rp-muted">
-                See which platforms are free or currently occupied by a train.
-              </p>
-              <div className="mt-3 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-                {(station.platformGrid || []).map((item) => (
-                  <div
-                    key={item.pf}
-                    className="flex items-center justify-between gap-2 rounded-lg border border-rp-border bg-rp-bg/50 px-3 py-2.5"
-                  >
-                    <div className="min-w-0">
-                      <p className="text-xs font-semibold text-rp-text">
-                        Platform {item.pf}
-                      </p>
-                      <p className="truncate text-[11px] text-rp-muted">
-                        {item.detail}
-                      </p>
-                    </div>
-                    <StatusBadge status={item.badge} label={item.status} />
-                  </div>
-                ))}
-              </div>
-            </section>
-
-            {/* 4. Secondary Info: Station Weather & Delay Chart (At Bottom) */}
-            <section className="grid gap-6 lg:grid-cols-2">
-              <div className="rounded-xl border border-rp-border bg-rp-card p-5 shadow-xs">
+              {/* 3. Platform Occupancy Grid */}
+              <ScrollReveal className="rounded-xl border border-rp-border bg-rp-card p-5 shadow-xs">
                 <h2 className="text-sm font-semibold text-rp-text">
-                  Station Weather & Crowd Info
+                  Platform Status ({station.platforms} Platforms at {station.name})
                 </h2>
                 <p className="mt-0.5 text-xs text-rp-muted">
-                  {station.zone} &middot; {station.division} Division
+                  See which platforms are free or currently occupied by a train.
                 </p>
-                <div className="mt-4 grid gap-3 sm:grid-cols-3">
-                  <div className="flex items-center gap-2.5 rounded-lg border border-rp-border bg-rp-bg/50 p-3">
-                    <CloudSun className="h-4 w-4 text-rp-warning" />
-                    <div>
-                      <p className="text-[10px] uppercase text-rp-muted">Weather</p>
-                      <p className="text-xs font-semibold text-rp-text">
-                        {station.weather}
-                      </p>
+                <StaggerContainer className="mt-3 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                  {(station.platformGrid || []).map((item) => (
+                    <StaggerItem key={item.pf}>
+                      <div className="flex items-center justify-between gap-2 rounded-lg border border-rp-border bg-rp-bg/50 px-3 py-2.5 transition-colors hover:border-rp-secondary hover:bg-white">
+                        <div className="min-w-0">
+                          <p className="text-xs font-semibold text-rp-text">
+                            Platform {item.pf}
+                          </p>
+                          <p className="truncate text-[11px] text-rp-muted">
+                            {item.detail}
+                          </p>
+                        </div>
+                        <StatusBadge status={item.badge} label={item.status} />
+                      </div>
+                    </StaggerItem>
+                  ))}
+                </StaggerContainer>
+              </ScrollReveal>
+
+              {/* 4. Secondary Info: Station Weather & Delay Chart */}
+              <ScrollReveal className="grid gap-6 lg:grid-cols-2">
+                <div className="rounded-xl border border-rp-border bg-rp-card p-5 shadow-xs">
+                  <h2 className="text-sm font-semibold text-rp-text">
+                    Station Weather & Crowd Info
+                  </h2>
+                  <p className="mt-0.5 text-xs text-rp-muted">
+                    {station.zone} &middot; {station.division} Division
+                  </p>
+                  <div className="mt-4 grid gap-3 sm:grid-cols-3">
+                    <div className="flex items-center gap-2.5 rounded-lg border border-rp-border bg-rp-bg/50 p-3">
+                      <CloudSun className="h-4 w-4 text-rp-warning" />
+                      <div>
+                        <p className="text-[10px] uppercase text-rp-muted">Weather</p>
+                        <p className="text-xs font-semibold text-rp-text">
+                          {station.weather}
+                        </p>
+                      </div>
                     </div>
-                  </div>
-                  <div className="flex items-center gap-2.5 rounded-lg border border-rp-border bg-rp-bg/50 p-3">
-                    <Activity className="h-4 w-4 text-rp-secondary" />
-                    <div>
-                      <p className="text-[10px] uppercase text-rp-muted">Station Load</p>
-                      <p className="text-xs font-semibold text-rp-text">
-                        {station.yardLoad}% ({station.congestionLevel})
-                      </p>
+                    <div className="flex items-center gap-2.5 rounded-lg border border-rp-border bg-rp-bg/50 p-3">
+                      <Activity className="h-4 w-4 text-rp-secondary" />
+                      <div>
+                        <p className="text-[10px] uppercase text-rp-muted">Station Load</p>
+                        <p className="text-xs font-semibold text-rp-text">
+                          <AnimatedCounter value={`${station.yardLoad}%`} /> ({station.congestionLevel})
+                        </p>
+                      </div>
                     </div>
-                  </div>
-                  <div className="flex items-center gap-2.5 rounded-lg border border-rp-border bg-rp-bg/50 p-3">
-                    <Clock className="h-4 w-4 text-rp-primary" />
-                    <div>
-                      <p className="text-[10px] uppercase text-rp-muted">Avg Stop Time</p>
-                      <p className="text-xs font-semibold text-rp-text">
-                        {station.avgDwellMins} mins
-                      </p>
+                    <div className="flex items-center gap-2.5 rounded-lg border border-rp-border bg-rp-bg/50 p-3">
+                      <Clock className="h-4 w-4 text-rp-primary" />
+                      <div>
+                        <p className="text-[10px] uppercase text-rp-muted">Avg Stop Time</p>
+                        <p className="text-xs font-semibold text-rp-text">
+                          <AnimatedCounter value={station.avgDwellMins} /> mins
+                        </p>
+                      </div>
                     </div>
                   </div>
                 </div>
-              </div>
 
-              <div className="rounded-xl border border-rp-border bg-rp-card p-5 shadow-xs">
-                <h2 className="text-sm font-semibold text-rp-text">
-                  Usual Delay by Time of Day
-                </h2>
-                <p className="mt-0.5 text-xs text-rp-muted">
-                  Average late minutes across 24 hours at {station.code}
-                </p>
-                <div className="mt-3 h-40">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={station.delayTrends || []}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#E2E8E3" />
-                      <XAxis dataKey="slot" tick={{ fontSize: 10, fill: '#546E7A' }} />
-                      <YAxis tick={{ fontSize: 10, fill: '#546E7A' }} />
-                      <Tooltip />
-                      <Bar dataKey="delay" fill="#145A43" radius={[3, 3, 0, 0]} />
-                    </BarChart>
-                  </ResponsiveContainer>
+                <div className="rounded-xl border border-rp-border bg-rp-card p-5 shadow-xs">
+                  <h2 className="text-sm font-semibold text-rp-text">
+                    Usual Delay by Time of Day
+                  </h2>
+                  <p className="mt-0.5 text-xs text-rp-muted">
+                    Average late minutes across 24 hours at {station.code}
+                  </p>
+                  <div className="mt-3 h-40">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart data={station.delayTrends || []}>
+                        <CartesianGrid strokeDasharray="3 3" stroke="#E2E8E3" />
+                        <XAxis dataKey="slot" tick={{ fontSize: 10, fill: '#546E7A' }} />
+                        <YAxis tick={{ fontSize: 10, fill: '#546E7A' }} />
+                        <Tooltip />
+                        <Bar dataKey="delay" fill="#145A43" radius={[3, 3, 0, 0]} />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
                 </div>
-              </div>
-            </section>
+              </ScrollReveal>
+            </motion.div>
           </>
         )
       )}

@@ -1,5 +1,7 @@
+import { motion } from 'framer-motion';
 import LoadingSpinner from './LoadingSpinner';
 import EmptyState from './EmptyState';
+import { RP_EASE } from './motion/MotionPrimitives';
 
 export default function DataTable({
   columns = [],
@@ -41,8 +43,11 @@ export default function DataTable({
           </thead>
           <tbody className="divide-y divide-rp-border bg-rp-card">
             {data.map((row, idx) => (
-              <tr
+              <motion.tr
                 key={row[keyField] ?? idx}
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.22, delay: Math.min(idx * 0.035, 0.28), ease: RP_EASE }}
                 onClick={onRowClick ? () => onRowClick(row) : undefined}
                 className={
                   onRowClick
@@ -58,7 +63,7 @@ export default function DataTable({
                     {col.render ? col.render(row) : row[col.key]}
                   </td>
                 ))}
-              </tr>
+              </motion.tr>
             ))}
           </tbody>
         </table>

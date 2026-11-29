@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { motion } from 'framer-motion';
 import { Download } from 'lucide-react';
 import {
   PageHeader,
@@ -73,15 +74,16 @@ export default function AdminLogs() {
         title="System Alerts & Event Logs"
         subtitle="Audit trail of ETA prediction runs, telemetry relays, and operator overrides."
         actions={
-          <button
+          <motion.button
             type="button"
+            whileTap={{ scale: 0.95 }}
             disabled={!logs.length}
             onClick={() => exportLogsCsv(logs)}
             className="inline-flex items-center gap-1.5 rounded-md border border-rp-border bg-rp-card px-3 py-2 text-xs font-semibold text-rp-text hover:border-rp-primary hover:text-rp-primary disabled:opacity-50"
           >
             <Download className="h-3.5 w-3.5" />
             Export Logs CSV
-          </button>
+          </motion.button>
         }
       />
 

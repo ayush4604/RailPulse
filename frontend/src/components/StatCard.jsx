@@ -1,3 +1,6 @@
+import { motion } from 'framer-motion';
+import { AnimatedCounter, RP_SPRING_GENTLE } from './motion/MotionPrimitives';
+
 export default function StatCard({
   title,
   value,
@@ -16,18 +19,27 @@ export default function StatCard({
           : 'text-rp-muted bg-rp-bg';
 
   return (
-    <div className="rp-card-interactive rounded-lg border border-rp-border bg-rp-card p-5 shadow-xs">
+    <motion.div
+      whileHover={{ y: -3, boxShadow: '0 8px 20px rgba(38, 50, 56, 0.08)' }}
+      transition={RP_SPRING_GENTLE}
+      className="rounded-lg border border-rp-border bg-rp-card p-5 shadow-xs transition-colors hover:border-rp-secondary"
+    >
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-xs font-medium uppercase tracking-wide text-rp-muted">
             {title}
           </p>
-          <p className="mt-2 text-2xl font-semibold text-rp-text">{value}</p>
+          <p className="mt-2 text-2xl font-semibold text-rp-text tabular-nums">
+            <AnimatedCounter value={value} />
+          </p>
         </div>
         {Icon && (
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-rp-border bg-rp-bg text-rp-primary">
+          <motion.div
+            whileHover={{ rotate: 6, scale: 1.05 }}
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-rp-border bg-rp-bg text-rp-primary"
+          >
             <Icon className="h-5 w-5" />
-          </div>
+          </motion.div>
         )}
       </div>
 
@@ -41,6 +53,6 @@ export default function StatCard({
           )}
         </div>
       )}
-    </div>
+    </motion.div>
   );
 }

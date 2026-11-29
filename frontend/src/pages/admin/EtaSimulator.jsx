@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   Sliders,
   RotateCcw,
@@ -8,8 +9,10 @@ import {
   Play,
   Pause,
   SkipForward,
+  TrainFront,
 } from 'lucide-react';
-import { PageHeader, StatusBadge } from '../../components';
+import { PageHeader, StatusBadge, AnimatedCounter } from '../../components';
+import { RP_EASE } from '../../components/motion/MotionPrimitives';
 
 const REPLAY_STEPS = [
   {
@@ -158,7 +161,6 @@ export default function EtaSimulator() {
     const additionalDelay = weatherPenalty + congestionPenalty + histAdjustment;
     const totalExpectedDelay = Math.max(0, state.currentDelay + additionalDelay);
 
-    // Scheduled travel base remaining (approx 95 km/h + 3m per stop)
     const scheduledRemaining = Math.round(
       (state.distanceRemaining / 95) * 60 + state.stopsRemaining * 3
     );
@@ -192,6 +194,29 @@ export default function EtaSimulator() {
     };
   }, [state]);
 
+  const replayProgressPct = Math.round(
+    (replayIdx / (REPLAY_STEPS.length - 1)) * 100
+  );
+
+  const factorRows = [
+    { label: 'Current Observed Delay', mins: state.currentDelay, barColor: 'bg-slate-500' },
+    {
+      label: 'Weather & Visibility Impact',
+      mins: simulation.weatherPenalty,
+      barColor: simulation.weatherPenalty > 0 ? 'bg-rp-warning' : 'bg-rp-primary',
+    },
+    {
+      label: 'Route Congestion Impact',
+      mins: simulation.congestionPenalty,
+      barColor: simulation.congestionPenalty > 0 ? 'bg-rp-danger' : 'bg-rp-primary',
+    },
+    {
+      label: 'Historical Route Pattern',
+      mins: simulation.histAdjustment,
+      barColor: simulation.histAdjustment > 0 ? 'bg-rp-warning' : 'bg-rp-secondary',
+    },
+  ];
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -199,14 +224,15 @@ export default function EtaSimulator() {
         title="Dynamic ETA Simulator & What-If Replay"
         subtitle="Test how current delay, route congestion, weather, and historical patterns shift Predicted Remaining Time and ETA."
         actions={
-          <button
+          <motion.button
             type="button"
+            whileTap={{ scale: 0.95 }}
             onClick={() => applyPreset(presetKey)}
             className="inline-flex items-center gap-1.5 rounded-md border border-rp-border bg-rp-card px-3 py-2 text-xs font-semibold text-rp-text hover:border-rp-primary hover:text-rp-primary"
           >
             <RotateCcw className="h-3.5 w-3.5" />
             Reset Preset
-          </button>
+          </motion.button>
         }
       />
 
@@ -391,7 +417,10 @@ export default function EtaSimulator() {
               </p>
             </div>
 
-            <div className="rounded-xl border-2 border-rp-primary bg-rp-card p-5 shadow-xs">
+            <motion.div
+              layout
+              className="rounded-xl border-2 border-rp-primary bg-rp-card p-5 shadow-xs"
+            >
               <div className="flex items-center justify-between">
                 <p className="text-[11px] font-semibold uppercase tracking-wider text-rp-primary">
                   Dynamic ML ETA Forecast
@@ -407,7 +436,7 @@ export default function EtaSimulator() {
                   {simulation.rangeLow} – {simulation.rangeHigh}
                 </strong>
               </p>
-            </div>
+            </motion.div>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
@@ -418,7 +447,7 @@ export default function EtaSimulator() {
                   Actual_Time_Remaining_Minutes
                 </p>
                 <p className="text-lg font-bold text-rp-text tabular-nums">
-                  {simulation.predictedRemainingMinutes} mins
+                  <AnimatedCounter value={simulation.predictedRemainingMinutes} /> mins
                 </p>
               </div>
             </div>
@@ -444,34 +473,28 @@ export default function EtaSimulator() {
             <h3 className="text-sm font-semibold text-rp-text">
               Factor Contribution Breakdown
             </h3>
-            <div className="mt-3 space-y-2 text-xs">
-              <div className="flex justify-between border-b border-rp-border pb-2">
-                <span className="text-rp-muted">Current Observed Delay</span>
-                <span className="font-semibold tabular-nums">
-                  +{state.currentDelay} min
-                </span>
-              </div>
-              <div className="flex justify-between border-b border-rp-border pb-2">
-                <span className="text-rp-muted">Weather & Visibility Impact</span>
-                <span className="font-semibold tabular-nums">
-                  {simulation.weatherPenalty >= 0 ? '+' : ''}
-                  {simulation.weatherPenalty} min
-                </span>
-              </div>
-              <div className="flex justify-between border-b border-rp-border pb-2">
-                <span className="text-rp-muted">Route Congestion Impact</span>
-                <span className="font-semibold tabular-nums">
-                  {simulation.congestionPenalty >= 0 ? '+' : ''}
-                  {simulation.congestionPenalty} min
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-rp-muted">Historical Route Pattern</span>
-                <span className="font-semibold tabular-nums">
-                  {simulation.histAdjustment >= 0 ? '+' : ''}
-                  {simulation.histAdjustment} min
-                </span>
-              </div>
+            <div className="mt-3 space-y-3 text-xs">
+              {factorRows.map((factor) => {
+                const widthPct = Math.min(100, Math.max(4, Math.abs(factor.mins) * 2.2));
+                return (
+                  <div key={factor.label} className="space-y-1">
+                    <div className="flex justify-between">
+                      <span className="text-rp-muted">{factor.label}</span>
+                      <span className="font-semibold tabular-nums">
+                        {factor.mins >= 0 ? '+' : ''}
+                        {factor.mins} min
+                      </span>
+                    </div>
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-rp-bg">
+                      <motion.div
+                        animate={{ width: `${widthPct}%` }}
+                        transition={{ duration: 0.35, ease: RP_EASE }}
+                        className={`h-full rounded-full ${factor.barColor}`}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
         </div>
@@ -491,8 +514,9 @@ export default function EtaSimulator() {
           </div>
 
           <div className="flex items-center gap-2">
-            <button
+            <motion.button
               type="button"
+              whileTap={{ scale: 0.94 }}
               onClick={() => {
                 if (replayIdx >= REPLAY_STEPS.length - 1) setReplayIdx(0);
                 setIsPlaying((p) => !p);
@@ -501,9 +525,10 @@ export default function EtaSimulator() {
             >
               {isPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
               {isPlaying ? 'Pause' : 'Play Replay'}
-            </button>
-            <button
+            </motion.button>
+            <motion.button
               type="button"
+              whileTap={{ scale: 0.94 }}
               onClick={() =>
                 setReplayIdx((prev) => (prev + 1) % REPLAY_STEPS.length)
               }
@@ -511,11 +536,31 @@ export default function EtaSimulator() {
             >
               <SkipForward className="h-3.5 w-3.5" />
               Next Stop
-            </button>
+            </motion.button>
           </div>
         </div>
 
-        <div className="mt-4">
+        {/* Visual Animated Replay Track */}
+        <div className="mt-5 px-2">
+          <div className="relative mb-3 h-2 w-full rounded-full bg-rp-bg border border-rp-border">
+            <motion.div
+              animate={{ width: `${replayProgressPct}%` }}
+              transition={{ duration: 0.45, ease: RP_EASE }}
+              className="rp-track-fill h-full rounded-full"
+            />
+            <motion.div
+              animate={{ left: `${Math.min(97, Math.max(3, replayProgressPct))}%` }}
+              transition={{ duration: 0.45, ease: RP_EASE }}
+              className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2"
+            >
+              <span className="flex h-6 w-6 items-center justify-center rounded-full border-2 border-rp-primary bg-white text-rp-primary shadow-sm">
+                <TrainFront className="h-3.5 w-3.5" />
+              </span>
+            </motion.div>
+          </div>
+        </div>
+
+        <div className="mt-2">
           <input
             type="range"
             min={0}
@@ -539,41 +584,50 @@ export default function EtaSimulator() {
           </div>
         </div>
 
-        <div className="mt-4 grid gap-4 rounded-lg border border-rp-border bg-rp-bg/60 p-4 sm:grid-cols-4">
-          <div>
-            <p className="text-[11px] uppercase text-rp-muted">Observation Point</p>
-            <p className="mt-1 text-sm font-semibold text-rp-text">
-              {REPLAY_STEPS[replayIdx].station}
-            </p>
-            <p className="text-xs text-rp-muted">
-              Time: {REPLAY_STEPS[replayIdx].obsTime}
-            </p>
-          </div>
-          <div>
-            <p className="text-[11px] uppercase text-rp-muted">Observed Delay</p>
-            <p className="mt-1 text-sm font-semibold text-rp-text tabular-nums">
-              +{REPLAY_STEPS[replayIdx].currentDelay} min
-            </p>
-            <p className="text-xs text-rp-muted">
-              Baseline ETA: {REPLAY_STEPS[replayIdx].baselineEta}
-            </p>
-          </div>
-          <div>
-            <p className="text-[11px] uppercase text-rp-muted">ML Dynamic ETA</p>
-            <p className="mt-1 text-sm font-bold text-rp-primary tabular-nums">
-              {REPLAY_STEPS[replayIdx].mlEta}
-            </p>
-            <p className="text-xs text-rp-muted">
-              Range: {REPLAY_STEPS[replayIdx].range}
-            </p>
-          </div>
-          <div>
-            <p className="text-[11px] uppercase text-rp-muted">Replay Note</p>
-            <p className="mt-1 text-xs leading-relaxed text-rp-text">
-              {REPLAY_STEPS[replayIdx].note}
-            </p>
-          </div>
-        </div>
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={replayIdx}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.2, ease: RP_EASE }}
+            className="mt-4 grid gap-4 rounded-lg border border-rp-border bg-rp-bg/60 p-4 sm:grid-cols-4"
+          >
+            <div>
+              <p className="text-[11px] uppercase text-rp-muted">Observation Point</p>
+              <p className="mt-1 text-sm font-semibold text-rp-text">
+                {REPLAY_STEPS[replayIdx].station}
+              </p>
+              <p className="text-xs text-rp-muted">
+                Time: {REPLAY_STEPS[replayIdx].obsTime}
+              </p>
+            </div>
+            <div>
+              <p className="text-[11px] uppercase text-rp-muted">Observed Delay</p>
+              <p className="mt-1 text-sm font-semibold text-rp-text tabular-nums">
+                +{REPLAY_STEPS[replayIdx].currentDelay} min
+              </p>
+              <p className="text-xs text-rp-muted">
+                Baseline ETA: {REPLAY_STEPS[replayIdx].baselineEta}
+              </p>
+            </div>
+            <div>
+              <p className="text-[11px] uppercase text-rp-muted">ML Dynamic ETA</p>
+              <p className="mt-1 text-sm font-bold text-rp-primary tabular-nums">
+                {REPLAY_STEPS[replayIdx].mlEta}
+              </p>
+              <p className="text-xs text-rp-muted">
+                Range: {REPLAY_STEPS[replayIdx].range}
+              </p>
+            </div>
+            <div>
+              <p className="text-[11px] uppercase text-rp-muted">Replay Note</p>
+              <p className="mt-1 text-xs leading-relaxed text-rp-text">
+                {REPLAY_STEPS[replayIdx].note}
+              </p>
+            </div>
+          </motion.div>
+        </AnimatePresence>
       </section>
     </div>
   );
