@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Download } from 'lucide-react';
 import {
   PageHeader,
   DataTable,
@@ -6,6 +7,24 @@ import {
   ErrorMessage,
 } from '../../components';
 import { railService } from '../../services/railService';
+
+function exportLogsCsv(logs) {
+  if (!logs.length) return;
+  const headers = ['id', 'timestamp', 'service', 'event', 'status'];
+  const csv = [
+    headers.join(','),
+    ...logs.map((row) =>
+      headers.map((h) => `"${String(row[h] ?? '').replace(/"/g, '""')}"`).join(',')
+    ),
+  ].join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'railpulse_system_logs.csv';
+  a.click();
+  URL.revokeObjectURL(url);
+}
 
 export default function AdminLogs() {
   const [logs, setLogs] = useState([]);
@@ -50,9 +69,20 @@ export default function AdminLogs() {
   return (
     <div className="space-y-6">
       <PageHeader
-        breadcrumb="Admin Portal"
+        breadcrumb="Admin Portal > System Logs"
         title="System Alerts & Event Logs"
         subtitle="Audit trail of ETA prediction runs, telemetry relays, and operator overrides."
+        actions={
+          <button
+            type="button"
+            disabled={!logs.length}
+            onClick={() => exportLogsCsv(logs)}
+            className="inline-flex items-center gap-1.5 rounded-md border border-rp-border bg-rp-card px-3 py-2 text-xs font-semibold text-rp-text hover:border-rp-primary hover:text-rp-primary disabled:opacity-50"
+          >
+            <Download className="h-3.5 w-3.5" />
+            Export Logs CSV
+          </button>
+        }
       />
 
       {error && <ErrorMessage message={error} onRetry={loadLogs} />}

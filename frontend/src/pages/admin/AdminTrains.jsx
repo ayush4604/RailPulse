@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { RefreshCw } from 'lucide-react';
+import { RefreshCw, Megaphone, SlidersHorizontal } from 'lucide-react';
 import {
   PageHeader,
   SearchBar,
@@ -16,6 +16,16 @@ export default function AdminTrains() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [selectedTrain, setSelectedTrain] = useState(null);
+
+  // Manual Delay Override state
+  const [overrideTrain, setOverrideTrain] = useState(null);
+  const [overrideDelayMins, setOverrideDelayMins] = useState(15);
+
+  // Broadcast Alert state
+  const [alertTitle, setAlertTitle] = useState('');
+  const [alertMessage, setAlertMessage] = useState('');
+  const [alertSeverity, setAlertSeverity] = useState('warning');
+  const [broadcastFeedback, setBroadcastFeedback] = useState('');
 
   const loadTrains = async (searchText = query) => {
     setLoading(true);
@@ -39,6 +49,50 @@ export default function AdminTrains() {
     loadTrains(query);
   };
 
+  const handleApplyOverride = (e) => {
+    e.preventDefault();
+    if (!overrideTrain) return;
+    const mins = Number(overrideDelayMins) || 0;
+    const nextStatus =
+      mins > 25 ? 'critical_delay' : mins > 5 ? 'delayed' : 'on_time';
+
+    setTrains((prev) =>
+      prev.map((t) =>
+        t.trainNumber === overrideTrain.trainNumber
+          ? { ...t, delayMinutes: mins, status: nextStatus }
+          : t
+      )
+    );
+
+    railService.publishAlert({
+      title: `Schedule Override: ${overrideTrain.trainNumber} ${overrideTrain.name}`,
+      message: `Dispatcher updated delay to +${mins} mins due to operational control.`,
+      severity: mins > 25 ? 'danger' : 'warning',
+      portal: 'passenger',
+    });
+
+    setBroadcastFeedback(
+      `Applied +${mins} min override to ${overrideTrain.trainNumber} and notified passengers.`
+    );
+    setOverrideTrain(null);
+  };
+
+  const handleBroadcastSubmit = (e) => {
+    e.preventDefault();
+    if (!alertTitle.trim() || !alertMessage.trim()) return;
+    railService.publishAlert({
+      title: alertTitle.trim(),
+      message: alertMessage.trim(),
+      severity: alertSeverity,
+      portal: 'passenger',
+    });
+    setAlertTitle('');
+    setAlertMessage('');
+    setBroadcastFeedback(
+      'Service advisory published to Passenger Portal (/alerts).'
+    );
+  };
+
   const columns = [
     {
       key: 'trainNumber',
@@ -50,9 +104,13 @@ export default function AdminTrains() {
     { key: 'name', label: 'Train Name' },
     { key: 'currentStation', label: 'Current Location' },
     {
-      key: 'speedKmph',
-      label: 'Speed',
-      render: (row) => <span>{row.speedKmph} km/h</span>,
+      key: 'delayMinutes',
+      label: 'Delay',
+      render: (row) => (
+        <span className="tabular-nums font-medium">
+          {row.delayMinutes > 0 ? `+${row.delayMinutes}m` : 'On Time'}
+        </span>
+      ),
     },
     {
       key: 'confidence',
@@ -66,19 +124,33 @@ export default function AdminTrains() {
     },
     {
       key: 'actions',
-      label: 'Action',
+      label: 'Actions',
       render: (row) => (
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            setSelectedTrain(row);
-          }}
-          className="inline-flex items-center gap-1 rounded border border-rp-border bg-rp-bg px-2.5 py-1 text-xs font-medium text-rp-text hover:border-rp-primary hover:text-rp-primary"
-        >
-          <RefreshCw className="h-3 w-3" />
-          Recalculate
-        </button>
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              setSelectedTrain(row);
+            }}
+            className="inline-flex items-center gap-1 rounded border border-rp-border bg-rp-bg px-2.5 py-1 text-xs font-medium text-rp-text hover:border-rp-primary hover:text-rp-primary"
+          >
+            <RefreshCw className="h-3 w-3" />
+            Recalculate
+          </button>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              setOverrideTrain(row);
+              setOverrideDelayMins(row.delayMinutes || 15);
+            }}
+            className="inline-flex items-center gap-1 rounded border border-rp-border bg-white px-2.5 py-1 text-xs font-medium text-rp-text hover:border-rp-warning hover:text-amber-800"
+          >
+            <SlidersHorizontal className="h-3 w-3" />
+            Override
+          </button>
+        </div>
       ),
     },
   ];
@@ -86,12 +158,63 @@ export default function AdminTrains() {
   return (
     <div className="space-y-6">
       <PageHeader
-        breadcrumb="Admin Portal"
+        breadcrumb="Admin Portal > Fleet & ETA Monitor"
         title="Fleet & ETA Monitor"
-        subtitle="Monitor live locomotive telemetry, prediction confidence, and trigger ETA recalculation."
+        subtitle="Monitor live locomotive telemetry, override delays, and broadcast advisories to passengers."
       />
 
       {error && <ErrorMessage message={error} onRetry={() => loadTrains(query)} />}
+
+      {broadcastFeedback && (
+        <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-medium text-rp-primary">
+          {broadcastFeedback}
+        </div>
+      )}
+
+      {/* Broadcast Passenger Advisory */}
+      <section className="rounded-xl border border-rp-border bg-rp-card p-5 shadow-xs">
+        <div className="flex items-center gap-2 border-b border-rp-border pb-3">
+          <Megaphone className="h-4 w-4 text-rp-primary" />
+          <h2 className="text-sm font-semibold text-rp-text">
+            Broadcast Disruption Advisory to Passenger Portal
+          </h2>
+        </div>
+
+        <form
+          onSubmit={handleBroadcastSubmit}
+          className="mt-4 grid gap-3 sm:grid-cols-12"
+        >
+          <input
+            type="text"
+            value={alertTitle}
+            onChange={(e) => setAlertTitle(e.target.value)}
+            placeholder="Advisory Title (e.g. Track Maintenance near Bharuch)"
+            className="rounded-md border border-rp-border bg-rp-bg px-3 py-2 text-xs text-rp-text focus:border-rp-primary focus:bg-white focus:outline-none sm:col-span-4"
+          />
+          <input
+            type="text"
+            value={alertMessage}
+            onChange={(e) => setAlertMessage(e.target.value)}
+            placeholder="Message (e.g. Expect +15 min delay on Western Corridor)"
+            className="rounded-md border border-rp-border bg-rp-bg px-3 py-2 text-xs text-rp-text focus:border-rp-primary focus:bg-white focus:outline-none sm:col-span-5"
+          />
+          <select
+            value={alertSeverity}
+            onChange={(e) => setAlertSeverity(e.target.value)}
+            className="rounded-md border border-rp-border bg-rp-bg px-2.5 py-2 text-xs text-rp-text sm:col-span-1"
+          >
+            <option value="info">Info</option>
+            <option value="warning">Warning</option>
+            <option value="danger">Critical</option>
+          </select>
+          <button
+            type="submit"
+            className="rounded-md bg-rp-primary px-4 py-2 text-xs font-semibold text-white hover:bg-rp-primary-dark sm:col-span-2"
+          >
+            Publish Alert
+          </button>
+        </form>
+      </section>
 
       <div className="rounded-lg border border-rp-border bg-rp-card p-4">
         <SearchBar
@@ -119,6 +242,57 @@ export default function AdminTrains() {
         onConfirm={handleRecalculateConfirm}
         onCancel={() => setSelectedTrain(null)}
       />
+
+      {/* Manual Delay Override Modal */}
+      {overrideTrain && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4"
+          role="dialog"
+          aria-modal="true"
+        >
+          <form
+            onSubmit={handleApplyOverride}
+            className="w-full max-w-md rounded-xl border border-rp-border bg-rp-card p-5 shadow-xl"
+          >
+            <h3 className="text-base font-semibold text-rp-text">
+              Manual Delay Override — {overrideTrain.trainNumber}
+            </h3>
+            <p className="mt-1 text-xs text-rp-muted">
+              {overrideTrain.name} &middot; Current: +{overrideTrain.delayMinutes} min
+            </p>
+
+            <div className="mt-4">
+              <label className="mb-1 block text-xs font-medium text-rp-muted">
+                Override Delay (Minutes)
+              </label>
+              <input
+                type="number"
+                min={0}
+                max={360}
+                value={overrideDelayMins}
+                onChange={(e) => setOverrideDelayMins(e.target.value)}
+                className="w-full rounded-md border border-rp-border bg-rp-bg px-3 py-2 text-sm text-rp-text focus:border-rp-primary focus:outline-none"
+              />
+            </div>
+
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setOverrideTrain(null)}
+                className="rounded-md border border-rp-border bg-rp-card px-3.5 py-2 text-xs font-medium text-rp-text hover:bg-rp-bg"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="rounded-md bg-rp-primary px-3.5 py-2 text-xs font-semibold text-white hover:bg-rp-primary-dark"
+              >
+                Apply & Notify
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 }

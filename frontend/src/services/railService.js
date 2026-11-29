@@ -158,10 +158,42 @@ export const railService = {
   async getNotifications(portal = 'passenger') {
     if (USE_MOCK) {
       await delay(120);
-      return NOTIFICATIONS_MOCK.filter((n) => n.portal === portal);
+      let custom = [];
+      try {
+        custom = JSON.parse(localStorage.getItem('railpulse_custom_alerts') || '[]');
+      } catch {
+        custom = [];
+      }
+      return [...custom, ...NOTIFICATIONS_MOCK].filter(
+        (n) => n.portal === portal
+      );
     }
     const { data } = await api.get('/notifications', { params: { portal } });
     return data;
+  },
+
+  publishAlert({ title, message, severity = 'warning', portal = 'passenger' }) {
+    const newAlert = {
+      id: `NTF-${Date.now()}`,
+      portal,
+      title,
+      message,
+      severity,
+      timestamp: 'Just now',
+      read: false,
+    };
+    try {
+      const existing = JSON.parse(
+        localStorage.getItem('railpulse_custom_alerts') || '[]'
+      );
+      localStorage.setItem(
+        'railpulse_custom_alerts',
+        JSON.stringify([newAlert, ...existing])
+      );
+    } catch {
+      // Ignore storage errors
+    }
+    return newAlert;
   },
 
   async getAdminOverview() {
