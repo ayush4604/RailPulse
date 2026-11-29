@@ -12,9 +12,18 @@ import {
   Navigation,
   Ticket,
   Wifi,
+  LocateFixed,
+  X,
+  Calendar,
 } from 'lucide-react';
 import { StatusBadge, LoadingSpinner, ErrorMessage } from '../../components';
 import { railService } from '../../services/railService';
+import {
+  findNearestStation,
+  getSavedUserCity,
+  saveUserCity,
+  trainMatchesCity,
+} from '../../utils/locationHelper';
 
 const PINNED_PNR_KEY = 'railpulse_pinned_pnr';
 
@@ -29,11 +38,17 @@ export default function PassengerHome() {
   const [searchMode, setSearchMode] = useState('number');
   const [fromStation, setFromStation] = useState('New Delhi (NDLS)');
   const [toStation, setToStation] = useState('Mumbai Central (MMCT)');
+  const [journeyDate, setJourneyDate] = useState(() =>
+    new Date().toISOString().split('T')[0]
+  );
   const [trainQuery, setTrainQuery] = useState('12952');
 
   const [trains, setTrains] = useState([]);
+  const [stations, setStations] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [userCity, setUserCity] = useState(() => getSavedUserCity());
+  const [locationStatus, setLocationStatus] = useState('');
   const [pnrInput, setPnrInput] = useState('');
   const [pnrError, setPnrError] = useState('');
   const [pinnedPnr, setPinnedPnr] = useState(() => {
@@ -50,14 +65,65 @@ export default function PassengerHome() {
     setLoading(true);
     setError('');
     try {
-      const data = await railService.getTrains('');
-      setTrains(data);
+      const [trainData, stationData] = await Promise.all([
+        railService.getTrains(''),
+        railService.getStations(''),
+      ]);
+      setTrains(trainData);
+      setStations(stationData);
       setCacheTimestamp(railService.getOfflineCacheTimestamp());
     } catch (err) {
       setError(err.message || 'Could not load train information.');
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleRequestLocation = () => {
+    if (!navigator.geolocation) {
+      setLocationStatus('Location is not supported by your browser. Pick a city below.');
+      return;
+    }
+    setLocationStatus('Checking your location...');
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const nearest = findNearestStation(
+          [pos.coords.latitude, pos.coords.longitude],
+          stations
+        );
+        if (nearest) {
+          const cityObj = {
+            code: nearest.code,
+            name: nearest.name,
+            distanceKm: nearest.distanceKm,
+          };
+          setUserCity(cityObj);
+          saveUserCity(cityObj);
+          setLocationStatus(
+            `Showing trains near ${nearest.name} (${nearest.code}) first.`
+          );
+        }
+      },
+      () => {
+        setLocationStatus(
+          'Location permission not granted. Showing all trains — or tap a city below.'
+        );
+      },
+      { timeout: 8000 }
+    );
+  };
+
+  const handleSelectCity = (station) => {
+    const cityObj = { code: station.code, name: station.name };
+    setUserCity(cityObj);
+    saveUserCity(cityObj);
+    setLocationStatus(`Showing trains near ${station.name} (${station.code}) first.`);
+  };
+
+  const handleClearCity = () => {
+    setUserCity(null);
+    saveUserCity(null);
+    setLocationStatus('');
   };
 
   useEffect(() => {
@@ -80,9 +146,14 @@ export default function PassengerHome() {
   const pinnedTrainNumber = pinnedPnr?.trainNumber || '12952';
   const pinnedTrain =
     trains.find((t) => t.trainNumber === pinnedTrainNumber) || trains[0] || null;
-  const followedTrains = trains.filter((t) =>
-    ['12010', '20902', '12926'].includes(t.trainNumber)
-  );
+  const followedTrains = [...trains]
+    .filter((t) => t.trainNumber !== pinnedTrain?.trainNumber)
+    .sort((a, b) => {
+      const aMatch = trainMatchesCity(a, userCity) ? 0 : 1;
+      const bMatch = trainMatchesCity(b, userCity) ? 0 : 1;
+      return aMatch - bMatch;
+    })
+    .slice(0, 3);
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
@@ -90,7 +161,7 @@ export default function PassengerHome() {
       navigate(`/search?q=${encodeURIComponent(trainQuery)}`);
     } else {
       navigate(
-        `/search?from=${encodeURIComponent(fromStation)}&to=${encodeURIComponent(toStation)}`
+        `/search?from=${encodeURIComponent(fromStation)}&to=${encodeURIComponent(toStation)}&date=${encodeURIComponent(journeyDate)}`
       );
     }
   };
@@ -131,6 +202,64 @@ export default function PassengerHome() {
               <Building2 className="h-4 w-4" />
               Check Station Platform
             </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* Location Permission Banner (Optional — Prioritizes Current City Trains) */}
+      <section className="rounded-xl border border-rp-border bg-rp-card p-4 shadow-xs">
+        <div className="flex flex-col justify-between gap-3 md:flex-row md:items-center">
+          <div className="flex items-start gap-2.5">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-rp-primary">
+              <LocateFixed className="h-4 w-4" />
+            </div>
+            <div>
+              <h2 className="text-sm font-semibold text-rp-text">
+                {userCity
+                  ? `Showing Trains Near ${userCity.name} (${userCity.code}) First`
+                  : 'See Trains Near Your Current City First'}
+              </h2>
+              <p className="text-xs text-rp-muted">
+                {locationStatus ||
+                  'Allow location (optional) or tap your city to see nearby trains first.'}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={handleRequestLocation}
+              className="inline-flex items-center gap-1.5 rounded-md bg-rp-primary px-3 py-1.5 text-xs font-semibold text-white hover:bg-rp-primary-dark"
+            >
+              <LocateFixed className="h-3.5 w-3.5" />
+              Use My Location
+            </button>
+            {stations.slice(0, 4).map((st) => (
+              <button
+                key={st.code}
+                type="button"
+                onClick={() => handleSelectCity(st)}
+                className={`rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                  userCity?.code === st.code
+                    ? 'bg-emerald-100 text-rp-primary font-semibold'
+                    : 'border border-rp-border bg-rp-bg text-rp-text hover:border-rp-primary'
+                }`}
+              >
+                {st.name.split(' ')[0]}
+              </button>
+            ))}
+            {userCity && (
+              <button
+                type="button"
+                onClick={handleClearCity}
+                aria-label="Clear city filter"
+                className="inline-flex items-center gap-1 rounded-md border border-rp-border px-2 py-1.5 text-xs text-rp-muted hover:text-rp-text"
+              >
+                <X className="h-3.5 w-3.5" />
+                Clear
+              </button>
+            )}
           </div>
         </div>
       </section>
@@ -195,8 +324,8 @@ export default function PassengerHome() {
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-1 items-end gap-3 md:grid-cols-11">
-              <div className="md:col-span-4">
+            <div className="grid grid-cols-1 items-end gap-3 md:grid-cols-12">
+              <div className="md:col-span-3">
                 <label className="mb-1 block text-xs font-medium text-rp-muted">
                   From Station
                 </label>
@@ -222,7 +351,7 @@ export default function PassengerHome() {
                 </button>
               </div>
 
-              <div className="md:col-span-4">
+              <div className="md:col-span-3">
                 <label className="mb-1 block text-xs font-medium text-rp-muted">
                   To Station
                 </label>
@@ -237,10 +366,25 @@ export default function PassengerHome() {
                 </div>
               </div>
 
+              <div className="md:col-span-3">
+                <label className="mb-1 block text-xs font-medium text-rp-muted">
+                  Journey Date
+                </label>
+                <div className="relative">
+                  <Calendar className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-rp-muted" />
+                  <input
+                    type="date"
+                    value={journeyDate}
+                    onChange={(e) => setJourneyDate(e.target.value)}
+                    className="w-full rounded-md border border-rp-border bg-rp-bg/50 py-2 pl-9 pr-3 text-sm text-rp-text focus:border-rp-primary focus:bg-white focus:outline-none"
+                  />
+                </div>
+              </div>
+
               <div className="md:col-span-2">
                 <button
                   type="submit"
-                  className="w-full rounded-md bg-rp-primary px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-rp-primary-dark"
+                  className="w-full rounded-md bg-rp-primary px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-rp-primary-dark"
                 >
                   Show Trains
                 </button>
@@ -521,10 +665,14 @@ export default function PassengerHome() {
             <div className="flex items-center justify-between">
               <div>
                 <h2 className="text-base font-semibold text-rp-text">
-                  Other Running Trains
+                  {userCity
+                    ? `Trains Near ${userCity.name} & Other Routes`
+                    : 'Other Running Trains'}
                 </h2>
                 <p className="text-xs text-rp-muted">
-                  Quick check for other popular trains on this route
+                  {userCity
+                    ? `Trains passing through ${userCity.name} are shown first`
+                    : 'Quick check for other popular trains on this route'}
                 </p>
               </div>
               <Link
@@ -536,18 +684,27 @@ export default function PassengerHome() {
             </div>
 
             <div className="grid gap-4 md:grid-cols-3">
-              {followedTrains.map((train) => (
-                <div
-                  key={train.id}
-                  className="rp-card-interactive flex flex-col justify-between rounded-lg border border-rp-border bg-rp-card p-4 shadow-xs"
-                >
-                  <div>
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="rounded bg-rp-bg px-2 py-0.5 text-xs font-semibold text-rp-primary">
-                        {train.trainNumber}
-                      </span>
-                      <StatusBadge status={train.status} />
-                    </div>
+              {followedTrains.map((train) => {
+                const isNearby = trainMatchesCity(train, userCity);
+                return (
+                  <div
+                    key={train.id}
+                    className="rp-card-interactive flex flex-col justify-between rounded-lg border border-rp-border bg-rp-card p-4 shadow-xs"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-1.5">
+                          <span className="rounded bg-rp-bg px-2 py-0.5 text-xs font-semibold text-rp-primary">
+                            {train.trainNumber}
+                          </span>
+                          {isNearby && (
+                            <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-rp-primary">
+                              Near {userCity.code}
+                            </span>
+                          )}
+                        </div>
+                        <StatusBadge status={train.status} />
+                      </div>
                     <h3 className="mt-2 text-sm font-semibold text-rp-text">
                       {train.name}
                     </h3>
@@ -577,7 +734,8 @@ export default function PassengerHome() {
                     </div>
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           </section>
 

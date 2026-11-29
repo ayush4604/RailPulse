@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowRight, Navigation, TrainFront } from 'lucide-react';
+import { ArrowRight, Navigation, TrainFront, Calendar } from 'lucide-react';
 import {
   PageHeader,
   SearchBar,
@@ -10,6 +10,7 @@ import {
   ErrorMessage,
 } from '../../components';
 import { railService } from '../../services/railService';
+import { getSavedUserCity, trainMatchesCity } from '../../utils/locationHelper';
 
 const TRAIN_TYPES = [
   'All Trains',
@@ -21,8 +22,11 @@ const TRAIN_TYPES = [
 export default function SearchTrainsPage() {
   const [searchParams] = useSearchParams();
   const initialQ = searchParams.get('q') || '';
+  const initialDate =
+    searchParams.get('date') || new Date().toISOString().split('T')[0];
 
   const [query, setQuery] = useState(initialQ);
+  const [journeyDate, setJourneyDate] = useState(initialDate);
   const [selectedType, setSelectedType] = useState('All Trains');
   const [trains, setTrains] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -45,9 +49,16 @@ export default function SearchTrainsPage() {
     fetchTrains(initialQ);
   }, [initialQ]);
 
-  const filteredTrains = trains.filter((t) =>
-    selectedType === 'All Trains' ? true : t.type === selectedType
-  );
+  const userCity = getSavedUserCity();
+
+  const filteredTrains = trains
+    .filter((t) => (selectedType === 'All Trains' ? true : t.type === selectedType))
+    .sort((a, b) => {
+      if (!userCity) return 0;
+      const aMatch = trainMatchesCity(a, userCity) ? 0 : 1;
+      const bMatch = trainMatchesCity(b, userCity) ? 0 : 1;
+      return aMatch - bMatch;
+    });
 
   return (
     <div className="space-y-6 animate-rp-fade-up">
@@ -67,7 +78,18 @@ export default function SearchTrainsPage() {
               fetchTrains(val);
             }}
             placeholder="Search by train number (e.g. 12952), train name, or station code..."
+            className="flex-1"
           />
+          <div className="relative sm:w-48">
+            <Calendar className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-rp-muted" />
+            <input
+              type="date"
+              aria-label="Journey Date"
+              value={journeyDate}
+              onChange={(e) => setJourneyDate(e.target.value)}
+              className="w-full rounded-md border border-rp-border bg-rp-card py-2 pl-9 pr-3 text-sm text-rp-text focus:border-rp-primary focus:outline-none"
+            />
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -128,6 +150,11 @@ export default function SearchTrainsPage() {
                     <span className="rounded bg-rp-bg px-2 py-0.5 text-[11px] font-medium text-rp-secondary">
                       {train.type}
                     </span>
+                    {userCity && trainMatchesCity(train, userCity) && (
+                      <span className="rounded bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-rp-primary">
+                        Near {userCity.name}
+                      </span>
+                    )}
                   </div>
                   <p className="mt-1 flex items-center gap-1.5 text-xs text-rp-muted">
                     <TrainFront className="h-3.5 w-3.5 text-rp-primary" />

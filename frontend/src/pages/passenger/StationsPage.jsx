@@ -17,10 +17,12 @@ import {
   ErrorMessage,
 } from '../../components';
 import { railService } from '../../services/railService';
+import { getSavedUserCity } from '../../utils/locationHelper';
 
 export default function StationsPage() {
+  const savedCity = getSavedUserCity();
   const [stations, setStations] = useState([]);
-  const [selectedCode, setSelectedCode] = useState('BRC');
+  const [selectedCode, setSelectedCode] = useState(savedCity?.code || 'BRC');
   const [corridorQuery, setCorridorQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
