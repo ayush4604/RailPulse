@@ -21,6 +21,7 @@ import {
   StaggerItem,
   ScrollReveal,
   AnimatedCounter,
+  StationAutocomplete,
 } from '../../components';
 import { RP_EASE } from '../../components/motion/MotionPrimitives';
 import { railService } from '../../services/railService';
@@ -29,17 +30,21 @@ import { getSavedUserCity } from '../../utils/locationHelper';
 export default function StationsPage() {
   const savedCity = getSavedUserCity();
   const [stations, setStations] = useState([]);
+  const [stationSearch, setStationSearch] = useState('');
   const [selectedCode, setSelectedCode] = useState(savedCity?.code || 'BRC');
   const [corridorQuery, setCorridorQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  const fetchStations = async () => {
+  const fetchStations = async (q = '') => {
     setLoading(true);
     setError('');
     try {
-      const data = await railService.getStations('');
+      const data = await railService.getStations(q);
       setStations(data);
+      if (data.length > 0 && !data.some((s) => s.code === selectedCode)) {
+        setSelectedCode(data[0].code);
+      }
     } catch (err) {
       setError(err.message || 'Unable to fetch station operations.');
     } finally {
@@ -48,7 +53,7 @@ export default function StationsPage() {
   };
 
   useEffect(() => {
-    fetchStations();
+    fetchStations('');
   }, []);
 
   const station =
@@ -123,8 +128,46 @@ export default function StationsPage() {
       ) : (
         station && (
           <>
-            {/* 1. Simple Station Picker (First) */}
-            <section className="rounded-xl border border-rp-border bg-rp-card p-4 shadow-xs">
+            {/* 1. Simple Station Picker & All-India Search (First) */}
+            <section className="rounded-xl border border-rp-border bg-rp-card p-4 shadow-xs space-y-3">
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  fetchStations(stationSearch);
+                }}
+                className="flex flex-col gap-2 sm:flex-row sm:items-center"
+              >
+                <div className="flex-1">
+                  <StationAutocomplete
+                    value={stationSearch}
+                    onChange={setStationSearch}
+                    onSelectSuggestion={(item) => fetchStations(item.code)}
+                    placeholder="Search ANY Indian station by name or code (e.g. Indore, Jaipur, Pune, BPL)..."
+                    inputClassName="w-full rounded-md border border-rp-border bg-rp-bg py-2 pl-9 pr-3 text-xs text-rp-text focus:border-rp-primary focus:bg-white focus:outline-none"
+                  />
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="submit"
+                    className="rounded-md bg-rp-primary px-4 py-2 text-xs font-semibold text-white hover:bg-rp-primary-dark"
+                  >
+                    Find Station
+                  </button>
+                  {stationSearch && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setStationSearch('');
+                        fetchStations('');
+                      }}
+                      className="rounded-md border border-rp-border bg-rp-bg px-3 py-2 text-xs font-medium text-rp-muted hover:text-rp-text"
+                    >
+                      Reset
+                    </button>
+                  )}
+                </div>
+              </form>
+
               <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-xs font-semibold uppercase tracking-wider text-rp-muted">
@@ -162,6 +205,42 @@ export default function StationsPage() {
               transition={{ duration: 0.25, ease: RP_EASE }}
               className="space-y-6"
             >
+              {/* 1.5 At-a-Glance Station Summary (Weather, Active Trains, Delay) */}
+              <div className="grid gap-3 sm:grid-cols-3">
+                <div className="flex items-center gap-3 rounded-xl border border-rp-border bg-rp-card px-4 py-3 shadow-xs">
+                  <CloudSun className="h-5 w-5 text-rp-warning" />
+                  <div>
+                    <p className="text-[11px] font-semibold uppercase text-rp-muted">
+                      Live Weather
+                    </p>
+                    <p className="text-sm font-bold text-rp-text">{station.weather}</p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-3 rounded-xl border border-rp-border bg-rp-card px-4 py-3 shadow-xs">
+                  <Activity className="h-5 w-5 text-rp-secondary" />
+                  <div>
+                    <p className="text-[11px] font-semibold uppercase text-rp-muted">
+                      Trains Passing ({station.code})
+                    </p>
+                    <p className="text-sm font-bold text-rp-text">
+                      <AnimatedCounter value={station.activeTrains} /> Trains &middot;{' '}
+                      {station.platforms} Platforms
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-3 rounded-xl border border-rp-border bg-rp-card px-4 py-3 shadow-xs">
+                  <Clock className="h-5 w-5 text-rp-primary" />
+                  <div>
+                    <p className="text-[11px] font-semibold uppercase text-rp-muted">
+                      Average Delay
+                    </p>
+                    <p className="text-sm font-bold text-rp-text">
+                      <AnimatedCounter value={station.avgDelayMinutes} /> mins ({station.congestionLevel} crowd)
+                    </p>
+                  </div>
+                </div>
+              </div>
+
               {/* 2. Arriving Trains & Platform Table */}
               <section className="space-y-3">
                 <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">

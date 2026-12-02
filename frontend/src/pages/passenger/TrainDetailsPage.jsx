@@ -90,7 +90,7 @@ export default function TrainDetailsPage() {
           <div className="flex flex-wrap gap-2">
             <motion.div whileTap={{ scale: 0.96 }}>
               <Link
-                to="/map"
+                to={`/map?train=${train.trainNumber}`}
                 className="inline-flex items-center gap-1.5 rounded-md bg-white px-3.5 py-2 text-xs font-semibold text-rp-primary hover:bg-emerald-50"
               >
                 <Navigation className="h-3.5 w-3.5" />

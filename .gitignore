@@ -7,23 +7,42 @@ dist/
 .vite/
 coverage/
 
-# Environment files
+# Environment & Confidential / Secret files
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
 *.local
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+secrets/
+credentials*.json
+*service-account*.json
 
-# Logs
+# Logs & temp files
 *.log
 npm-debug.log*
 yarn-debug.log*
 pnpm-debug.log*
+tmp/
 
-# Python / Backend
+# Python / Backend & Databases
 __pycache__/
 *.py[cod]
 .venv/
 venv/
+*.db
+*.sqlite
+*.sqlite3
+*.db-journal
+.pytest_cache/
+
+# Downloaded raw datasets & generated ML model binaries
+backend/data/
+*.joblib
+*.pkl
 
 # OS & Editor files
 .DS_Store

@@ -12,6 +12,7 @@ export { default as EmptyState } from './EmptyState';
 export { default as ErrorMessage } from './ErrorMessage';
 export { default as ConfirmationModal } from './ConfirmationModal';
 export { default as NotificationDropdown } from './NotificationDropdown';
+export { default as StationAutocomplete } from './StationAutocomplete';
 export {
   PageTransition,
   ScrollReveal,

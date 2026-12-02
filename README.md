@@ -127,8 +127,26 @@ RailPulse/
 
 ### Prerequisites
 - Node.js 18+ and npm
+- Python 3.11+ (tested on Python 3.13)
 
-### Setup & Run
+### 1. Backend Setup & Run (`FastAPI + Scikit-Learn + SQLite`)
+```bash
+cd backend
+python -m venv .venv
+# Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+cp .env.example .env
+uvicorn app.main:app --reload --port 8000
+```
+On first startup, the backend automatically creates `railpulse.db`, seeds corridor trains/stations/PNRs/logs, and trains + evaluates the ML models (`Baseline`, `Linear Regression`, `Random Forest`, `Gradient Boosting`).
+
+Run backend API tests:
+```bash
+cd backend
+pytest -v
+```
+
+### 2. Frontend Setup & Run
 ```bash
 cd frontend
 npm install

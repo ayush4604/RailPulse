@@ -46,53 +46,80 @@ export default function AdminTrains() {
     loadTrains('');
   }, []);
 
-  const handleRecalculateConfirm = () => {
+  const handleRecalculateConfirm = async () => {
+    const target = selectedTrain;
     setSelectedTrain(null);
+    if (target) {
+      try {
+        await railService.recalculateTrain(target.trainNumber);
+      } catch (err) {
+        setError(err.message || 'Unable to recalculate ETA.');
+      }
+    }
     loadTrains(query);
   };
 
-  const handleApplyOverride = (e) => {
+  const handleApplyOverride = async (e) => {
     e.preventDefault();
     if (!overrideTrain) return;
     const mins = Number(overrideDelayMins) || 0;
     const nextStatus =
       mins > 25 ? 'critical_delay' : mins > 5 ? 'delayed' : 'on_time';
 
-    setTrains((prev) =>
-      prev.map((t) =>
-        t.trainNumber === overrideTrain.trainNumber
-          ? { ...t, delayMinutes: mins, status: nextStatus }
-          : t
-      )
-    );
-
-    railService.publishAlert({
-      title: `Schedule Override: ${overrideTrain.trainNumber} ${overrideTrain.name}`,
-      message: `Dispatcher updated delay to +${mins} mins due to operational control.`,
-      severity: mins > 25 ? 'danger' : 'warning',
-      portal: 'passenger',
-    });
-
-    setBroadcastFeedback(
-      `Applied +${mins} min override to ${overrideTrain.trainNumber} and notified passengers.`
-    );
-    setOverrideTrain(null);
+    try {
+      const updated = await railService.overrideTrainDelay(
+        overrideTrain.trainNumber,
+        mins
+      );
+      if (updated) {
+        setTrains((prev) =>
+          prev.map((t) =>
+            t.trainNumber === overrideTrain.trainNumber ? updated : t
+          )
+        );
+      } else {
+        setTrains((prev) =>
+          prev.map((t) =>
+            t.trainNumber === overrideTrain.trainNumber
+              ? { ...t, delayMinutes: mins, status: nextStatus }
+              : t
+          )
+        );
+        await railService.publishAlert({
+          title: `Schedule Override: ${overrideTrain.trainNumber} ${overrideTrain.name}`,
+          message: `Dispatcher updated delay to +${mins} mins due to operational control.`,
+          severity: mins > 25 ? 'danger' : 'warning',
+          portal: 'passenger',
+        });
+      }
+      setBroadcastFeedback(
+        `Applied +${mins} min override to ${overrideTrain.trainNumber} and notified passengers.`
+      );
+    } catch (err) {
+      setError(err.message || 'Failed to apply delay override.');
+    } finally {
+      setOverrideTrain(null);
+    }
   };
 
-  const handleBroadcastSubmit = (e) => {
+  const handleBroadcastSubmit = async (e) => {
     e.preventDefault();
     if (!alertTitle.trim() || !alertMessage.trim()) return;
-    railService.publishAlert({
-      title: alertTitle.trim(),
-      message: alertMessage.trim(),
-      severity: alertSeverity,
-      portal: 'passenger',
-    });
-    setAlertTitle('');
-    setAlertMessage('');
-    setBroadcastFeedback(
-      'Service advisory published to Passenger Portal (/alerts).'
-    );
+    try {
+      await railService.publishAlert({
+        title: alertTitle.trim(),
+        message: alertMessage.trim(),
+        severity: alertSeverity,
+        portal: 'passenger',
+      });
+      setAlertTitle('');
+      setAlertMessage('');
+      setBroadcastFeedback(
+        'Service advisory published to Passenger Portal (/alerts).'
+      );
+    } catch (err) {
+      setError(err.message || 'Failed to broadcast advisory.');
+    }
   };
 
   const columns = [

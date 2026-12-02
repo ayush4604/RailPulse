@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ArrowRight, Navigation, TrainFront, Calendar } from 'lucide-react';
+import { ArrowRight, Navigation, TrainFront, Calendar, Gauge, Clock } from 'lucide-react';
 import {
   PageHeader,
   SearchBar,
@@ -24,13 +24,22 @@ const TRAIN_TYPES = [
   'Shatabdi & Superfast',
 ];
 
+function extractStationToken(raw) {
+  const match = raw.match(/\(([^)]+)\)/);
+  return (match ? match[1] : raw).trim();
+}
+
 export default function SearchTrainsPage() {
   const [searchParams] = useSearchParams();
   const initialQ = searchParams.get('q') || '';
+  const initialFrom = searchParams.get('from') || '';
+  const initialTo = searchParams.get('to') || '';
   const initialDate =
     searchParams.get('date') || new Date().toISOString().split('T')[0];
 
-  const [query, setQuery] = useState(initialQ);
+  const [query, setQuery] = useState(
+    initialQ || (initialFrom ? extractStationToken(initialFrom) : '')
+  );
   const [journeyDate, setJourneyDate] = useState(initialDate);
   const [selectedType, setSelectedType] = useState('All Trains');
   const [trains, setTrains] = useState([]);
@@ -42,7 +51,22 @@ export default function SearchTrainsPage() {
     setError('');
     try {
       const data = await railService.getTrains(q);
-      setTrains(data);
+      if (initialTo && !initialQ && q === extractStationToken(initialFrom)) {
+        const toToken = extractStationToken(initialTo).toLowerCase();
+        const routeMatches = data.filter(
+          (t) =>
+            t.destination.code.toLowerCase().includes(toToken) ||
+            t.destination.name.toLowerCase().includes(toToken) ||
+            t.stops?.some(
+              (s) =>
+                s.code.toLowerCase().includes(toToken) ||
+                s.name.toLowerCase().includes(toToken)
+            )
+        );
+        setTrains(routeMatches.length > 0 ? routeMatches : data);
+      } else {
+        setTrains(data);
+      }
     } catch (err) {
       setError(err.message || 'Unable to search trains.');
     } finally {
@@ -51,8 +75,14 @@ export default function SearchTrainsPage() {
   };
 
   useEffect(() => {
-    fetchTrains(initialQ);
-  }, [initialQ]);
+    const startQ =
+      initialQ ||
+      (initialFrom ? extractStationToken(initialFrom) : userCity?.code || '');
+    const timer = setTimeout(() => {
+      fetchTrains(query || startQ);
+    }, 220);
+    return () => clearTimeout(timer);
+  }, [query, initialQ, initialFrom, initialTo]);
 
   const userCity = getSavedUserCity();
 
@@ -80,9 +110,9 @@ export default function SearchTrainsPage() {
             value={query}
             onChange={(val) => {
               setQuery(val);
-              fetchTrains(val);
             }}
-            placeholder="Search by train number (e.g. 12952), train name, or station code..."
+            onSubmit={(val) => fetchTrains(val)}
+            placeholder="Search ANY train by number (e.g. 17020, 12303), name, or station..."
             className="flex-1"
           />
           <div className="relative sm:w-48">
@@ -157,10 +187,23 @@ export default function SearchTrainsPage() {
                           </span>
                         )}
                       </div>
-                      <p className="mt-1 flex items-center gap-1.5 text-xs text-rp-muted">
-                        <TrainFront className="h-3.5 w-3.5 text-rp-primary" />
-                        Current Status:{' '}
-                        <strong className="text-rp-text">{train.currentStation}</strong>
+                      <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-rp-muted">
+                        <span className="inline-flex items-center gap-1">
+                          <TrainFront className="h-3.5 w-3.5 text-rp-primary" />
+                          Current Location:{' '}
+                          <strong className="text-rp-text">{train.currentStation}</strong>
+                        </span>
+                        <span className="inline-flex items-center gap-1">
+                          <Gauge className="h-3.5 w-3.5 text-rp-secondary" />
+                          Speed: <strong className="text-rp-text">{train.speedKmph} km/h</strong>
+                        </span>
+                        <span className="inline-flex items-center gap-1">
+                          <Clock className="h-3.5 w-3.5 text-rp-warning" />
+                          Delay:{' '}
+                          <strong className={train.delayMinutes > 5 ? 'text-rp-danger' : 'text-rp-primary'}>
+                            {train.delayMinutes > 0 ? `+${train.delayMinutes} mins late` : 'On Time'}
+                          </strong>
+                        </span>
                       </p>
                     </div>
                   </div>
@@ -224,7 +267,7 @@ export default function SearchTrainsPage() {
                       </motion.div>
                       <motion.div whileTap={{ scale: 0.95 }}>
                         <Link
-                          to="/map"
+                          to={`/map?train=${train.trainNumber}`}
                           className="inline-flex items-center gap-1 rounded-md bg-rp-primary px-3 py-1.5 text-xs font-semibold text-white hover:bg-rp-primary-dark"
                         >
                           <Navigation className="h-3.5 w-3.5" />

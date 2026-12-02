@@ -31,6 +31,7 @@ import {
   AnimatedTrainTrack,
   FeatureVisualExplainer,
   DelayRecoveryVisual,
+  StationAutocomplete,
 } from '../../components';
 import { RP_EASE, RP_SPRING_GENTLE } from '../../components/motion/MotionPrimitives';
 import { railService } from '../../services/railService';
@@ -44,9 +45,10 @@ import {
 const PINNED_PNR_KEY = 'railpulse_pinned_pnr';
 
 const POPULAR_ROUTES = [
+  { label: 'Indore to Delhi', from: 'Indore (INDB)', to: 'New Delhi (NDLS)' },
+  { label: 'Indore to Mumbai', from: 'Indore (INDB)', to: 'Mumbai Central (MMCT)' },
   { label: 'Delhi to Mumbai', from: 'New Delhi (NDLS)', to: 'Mumbai Central (MMCT)' },
   { label: 'Ahmedabad to Mumbai', from: 'Ahmedabad (ADI)', to: 'Mumbai Central (MMCT)' },
-  { label: 'Gandhinagar to Mumbai', from: 'Gandhinagar (GNC)', to: 'Mumbai Central (MMCT)' },
 ];
 
 const SEARCH_MODES = [
@@ -63,7 +65,7 @@ export default function PassengerHome() {
   const [journeyDate, setJourneyDate] = useState(() =>
     new Date().toISOString().split('T')[0]
   );
-  const [trainQuery, setTrainQuery] = useState('12952');
+  const [trainQuery, setTrainQuery] = useState('');
 
   const [trains, setTrains] = useState([]);
   const [stations, setStations] = useState([]);
@@ -84,12 +86,12 @@ export default function PassengerHome() {
   });
   const [cacheTimestamp, setCacheTimestamp] = useState(null);
 
-  const loadDashboard = async () => {
+  const loadDashboard = async (cityOverride = userCity) => {
     setLoading(true);
     setError('');
     try {
       const [trainData, stationData] = await Promise.all([
-        railService.getTrains(''),
+        railService.getTrains(cityOverride?.code || ''),
         railService.getStations(''),
       ]);
       setTrains(trainData);
@@ -102,6 +104,12 @@ export default function PassengerHome() {
     }
   };
 
+  const handleClearPnr = () => {
+    setPinnedPnr(null);
+    setPnrInput('');
+    localStorage.removeItem(PINNED_PNR_KEY);
+  };
+
   const handleRequestLocation = () => {
     if (!navigator.geolocation) {
       setLocationStatus('Location is not supported by your browser. Pick a city below.');
@@ -110,12 +118,20 @@ export default function PassengerHome() {
     setDetectingLocation(true);
     setLocationStatus('Checking your location...');
     navigator.geolocation.getCurrentPosition(
-      (pos) => {
+      async (pos) => {
         setDetectingLocation(false);
-        const nearest = findNearestStation(
-          [pos.coords.latitude, pos.coords.longitude],
-          stations
-        );
+        let nearest = null;
+        try {
+          nearest = await railService.getNearestStation(
+            pos.coords.latitude,
+            pos.coords.longitude
+          );
+        } catch {
+          nearest = findNearestStation(
+            [pos.coords.latitude, pos.coords.longitude],
+            stations
+          );
+        }
         if (nearest) {
           const cityObj = {
             code: nearest.code,
@@ -124,9 +140,11 @@ export default function PassengerHome() {
           };
           setUserCity(cityObj);
           saveUserCity(cityObj);
+          handleClearPnr();
           setLocationStatus(
             `Showing trains near ${nearest.name} (${nearest.code}) first.`
           );
+          loadDashboard(cityObj);
         }
       },
       () => {
@@ -143,13 +161,16 @@ export default function PassengerHome() {
     const cityObj = { code: station.code, name: station.name };
     setUserCity(cityObj);
     saveUserCity(cityObj);
+    handleClearPnr();
     setLocationStatus(`Showing trains near ${station.name} (${station.code}) first.`);
+    loadDashboard(cityObj);
   };
 
   const handleClearCity = () => {
     setUserCity(null);
     saveUserCity(null);
     setLocationStatus('');
+    loadDashboard(null);
   };
 
   useEffect(() => {
@@ -169,9 +190,11 @@ export default function PassengerHome() {
     }
   };
 
-  const pinnedTrainNumber = pinnedPnr?.trainNumber || '12952';
-  const pinnedTrain =
-    trains.find((t) => t.trainNumber === pinnedTrainNumber) || trains[0] || null;
+  const pinnedTrain = pinnedPnr?.trainNumber
+    ? trains.find((t) => t.trainNumber === pinnedPnr.trainNumber) || trains[0] || null
+    : userCity
+      ? trains.find((t) => trainMatchesCity(t, userCity)) || trains[0] || null
+      : trains[0] || null;
   const followedTrains = [...trains]
     .filter((t) => t.trainNumber !== pinnedTrain?.trainNumber)
     .sort((a, b) => {
@@ -247,33 +270,24 @@ export default function PassengerHome() {
         </div>
       </motion.section>
 
-      {/* Location Permission Banner (Optional — Prioritizes Current City Trains) */}
+      {/* 1. Highlighted Train Search (Primary Action First) */}
       <motion.section
-        initial={{ opacity: 0, y: 10 }}
+        initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.35, delay: 0.06, ease: RP_EASE }}
-        className="rounded-xl border border-rp-border bg-rp-card p-4 shadow-xs"
+        transition={{ duration: 0.35, delay: 0.05, ease: RP_EASE }}
+        className="rounded-xl border-2 border-rp-primary/35 bg-rp-card p-5 shadow-sm"
       >
-        <div className="flex flex-col justify-between gap-3 md:flex-row md:items-center">
-          <div className="flex items-start gap-2.5">
-            <motion.div
-              animate={detectingLocation ? { scale: [1, 1.15, 1] } : undefined}
-              transition={{ duration: 0.9, repeat: Infinity }}
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-rp-primary"
-            >
-              <LocateFixed className="h-4 w-4" />
-            </motion.div>
-            <div>
-              <h2 className="text-sm font-semibold text-rp-text">
-                {userCity
-                  ? `Showing Trains Near ${userCity.name} (${userCity.code}) First`
-                  : 'See Trains Near Your Current City First'}
-              </h2>
-              <p className="text-xs text-rp-muted">
-                {locationStatus ||
-                  'Allow location (optional) or tap your city to see nearby trains first.'}
-              </p>
-            </div>
+        <div className="flex flex-col justify-between gap-3 border-b border-rp-border pb-4 sm:flex-row sm:items-center">
+          <div>
+            <h2 className="flex items-center gap-2 text-base font-bold text-rp-text">
+              <span className="flex h-7 w-7 items-center justify-center rounded-md bg-rp-primary text-white">
+                <Search className="h-4 w-4" />
+              </span>
+              1. Search Any Train
+            </h2>
+            <p className="mt-0.5 text-xs text-rp-muted">
+              Type your 5-digit train number (like 12952) or pick your stations.
+            </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -281,26 +295,17 @@ export default function PassengerHome() {
               type="button"
               whileTap={{ scale: 0.95 }}
               onClick={handleRequestLocation}
-              className="inline-flex items-center gap-1.5 rounded-md bg-rp-primary px-3 py-1.5 text-xs font-semibold text-white hover:bg-rp-primary-dark"
+              title="Detect your current city to show nearby trains first"
+              className="inline-flex items-center gap-1.5 rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-rp-primary transition-colors hover:bg-emerald-100"
             >
-              <LocateFixed className="h-3.5 w-3.5" />
-              Use My Location
-            </motion.button>
-            {stations.slice(0, 4).map((st) => (
-              <motion.button
-                key={st.code}
-                type="button"
-                whileTap={{ scale: 0.94 }}
-                onClick={() => handleSelectCity(st)}
-                className={`rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors ${
-                  userCity?.code === st.code
-                    ? 'bg-emerald-100 text-rp-primary font-semibold'
-                    : 'border border-rp-border bg-rp-bg text-rp-text hover:border-rp-primary'
-                }`}
+              <motion.span
+                animate={detectingLocation ? { scale: [1, 1.25, 1] } : undefined}
+                transition={{ duration: 0.9, repeat: Infinity }}
               >
-                {st.name.split(' ')[0]}
-              </motion.button>
-            ))}
+                <LocateFixed className="h-3.5 w-3.5" />
+              </motion.span>
+              {userCity ? `${userCity.name} (${userCity.code})` : 'Use Location'}
+            </motion.button>
             <AnimatePresence>
               {userCity && (
                 <motion.button
@@ -310,45 +315,24 @@ export default function PassengerHome() {
                   type="button"
                   onClick={handleClearCity}
                   aria-label="Clear city filter"
-                  className="inline-flex items-center gap-1 rounded-md border border-rp-border px-2 py-1.5 text-xs text-rp-muted hover:text-rp-text"
+                  className="inline-flex items-center rounded-md border border-rp-border p-1.5 text-rp-muted hover:text-rp-text"
                 >
                   <X className="h-3.5 w-3.5" />
-                  Clear
                 </motion.button>
               )}
             </AnimatePresence>
+
+            <SegmentedPillGroup
+              options={SEARCH_MODES}
+              value={searchMode}
+              onChange={setSearchMode}
+              layoutId="homeSearchModePill"
+              variant="box"
+            />
           </div>
         </div>
-      </motion.section>
 
-      {/* Step 1: Simple Train Finder */}
-      <motion.section
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.35, delay: 0.1, ease: RP_EASE }}
-        className="rounded-xl border border-rp-border bg-rp-card p-5 shadow-xs"
-      >
-        <div className="flex flex-col justify-between gap-3 border-b border-rp-border pb-4 sm:flex-row sm:items-center">
-          <div>
-            <h2 className="flex items-center gap-2 text-base font-semibold text-rp-text">
-              <Search className="h-4 w-4 text-rp-primary" />
-              1. Find Any Train
-            </h2>
-            <p className="mt-0.5 text-xs text-rp-muted">
-              Type your 5-digit train number (like 12952) or pick your stations.
-            </p>
-          </div>
-
-          <SegmentedPillGroup
-            options={SEARCH_MODES}
-            value={searchMode}
-            onChange={setSearchMode}
-            layoutId="homeSearchModePill"
-            variant="box"
-          />
-        </div>
-
-        <form onSubmit={handleSearchSubmit} className="mt-4 overflow-hidden">
+        <form onSubmit={handleSearchSubmit} className="mt-4">
           <AnimatePresence mode="wait">
             {searchMode === 'number' ? (
               <motion.div
@@ -360,21 +344,23 @@ export default function PassengerHome() {
                 className="flex flex-col gap-3 sm:flex-row"
               >
                 <div className="relative flex-1">
-                  <TrainFront className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-rp-muted" />
+                  <TrainFront className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-rp-primary" />
                   <input
                     type="text"
                     value={trainQuery}
                     onChange={(e) => setTrainQuery(e.target.value)}
-                    placeholder="Type train number (e.g. 12952) or train name..."
-                    className="w-full rounded-md border border-rp-border bg-rp-bg/50 py-2.5 pl-9 pr-3 text-sm text-rp-text focus:border-rp-primary focus:bg-white focus:outline-none"
+                    placeholder="Type train number (e.g. 12952, 12961) or train name..."
+                    className="w-full rounded-md border border-rp-border bg-rp-bg/50 py-3 pl-9 pr-3 text-sm text-rp-text focus:border-rp-primary focus:bg-white focus:outline-none"
                   />
                 </div>
                 <motion.button
                   type="submit"
+                  whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.97 }}
-                  className="rounded-md bg-rp-primary px-6 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-rp-primary-dark"
+                  className="inline-flex items-center justify-center gap-2 rounded-md bg-rp-primary px-7 py-3 text-sm font-bold text-white shadow-md ring-2 ring-rp-primary/20 transition-colors hover:bg-rp-primary-dark"
                 >
-                  Check Train Status
+                  <Search className="h-4 w-4" />
+                  Search Train
                 </motion.button>
               </motion.div>
             ) : (
@@ -390,15 +376,12 @@ export default function PassengerHome() {
                   <label className="mb-1 block text-xs font-medium text-rp-muted">
                     From Station
                   </label>
-                  <div className="relative">
-                    <MapPin className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-rp-primary" />
-                    <input
-                      type="text"
-                      value={fromStation}
-                      onChange={(e) => setFromStation(e.target.value)}
-                      className="w-full rounded-md border border-rp-border bg-rp-bg/50 py-2 pl-9 pr-3 text-sm text-rp-text focus:border-rp-primary focus:bg-white focus:outline-none"
-                    />
-                  </div>
+                  <StationAutocomplete
+                    value={fromStation}
+                    onChange={setFromStation}
+                    iconColorClass="text-rp-primary"
+                    placeholder="Type city or code (e.g. Indore)..."
+                  />
                 </div>
 
                 <div className="flex justify-center md:col-span-1">
@@ -423,15 +406,12 @@ export default function PassengerHome() {
                   <label className="mb-1 block text-xs font-medium text-rp-muted">
                     To Station
                   </label>
-                  <div className="relative">
-                    <MapPin className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-rp-secondary" />
-                    <input
-                      type="text"
-                      value={toStation}
-                      onChange={(e) => setToStation(e.target.value)}
-                      className="w-full rounded-md border border-rp-border bg-rp-bg/50 py-2 pl-9 pr-3 text-sm text-rp-text focus:border-rp-primary focus:bg-white focus:outline-none"
-                    />
-                  </div>
+                  <StationAutocomplete
+                    value={toStation}
+                    onChange={setToStation}
+                    iconColorClass="text-rp-secondary"
+                    placeholder="Type destination (e.g. Mumbai)..."
+                  />
                 </div>
 
                 <div className="md:col-span-3">
@@ -452,9 +432,11 @@ export default function PassengerHome() {
                 <div className="md:col-span-2">
                   <motion.button
                     type="submit"
+                    whileHover={{ scale: 1.02 }}
                     whileTap={{ scale: 0.97 }}
-                    className="w-full rounded-md bg-rp-primary px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-rp-primary-dark"
+                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-md bg-rp-primary px-4 py-2.5 text-xs font-bold text-white shadow-md ring-2 ring-rp-primary/20 transition-colors hover:bg-rp-primary-dark"
                   >
+                    <Search className="h-3.5 w-3.5" />
                     Show Trains
                   </motion.button>
                 </div>
@@ -550,7 +532,7 @@ export default function PassengerHome() {
                   <div className="flex flex-wrap gap-2">
                     <motion.div whileTap={{ scale: 0.96 }}>
                       <Link
-                        to="/map"
+                        to={`/map?train=${pinnedTrain.trainNumber}`}
                         className="inline-flex items-center gap-1.5 rounded-md bg-rp-primary px-3.5 py-2 text-xs font-semibold text-white hover:bg-rp-primary-dark"
                       >
                         <Navigation className="h-3.5 w-3.5" />
@@ -752,16 +734,25 @@ export default function PassengerHome() {
             </div>
             <AnimatePresence>
               {pinnedPnr && (
-                <motion.p
+                <motion.div
                   initial={{ opacity: 0, y: -4 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0 }}
-                  className="mt-2 inline-flex items-center gap-1.5 rounded bg-emerald-50 px-2.5 py-1 text-[11px] font-medium text-rp-primary"
+                  className="mt-2 inline-flex items-center gap-2 rounded bg-emerald-50 px-2.5 py-1 text-[11px] font-medium text-rp-primary"
                 >
                   <CheckCircle2 className="h-3.5 w-3.5" />
-                  Ticket {pinnedPnr.pnr} pinned: Train {pinnedPnr.trainNumber} &middot; Coach{' '}
-                  {pinnedPnr.coach}, Seat {pinnedPnr.seat}
-                </motion.p>
+                  <span>
+                    Ticket {pinnedPnr.pnr} pinned: Train {pinnedPnr.trainNumber} &middot; Coach{' '}
+                    {pinnedPnr.coach}, Seat {pinnedPnr.seat}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleClearPnr}
+                    className="ml-1 rounded px-1.5 py-0.5 text-[10px] font-semibold text-rp-danger hover:bg-red-50"
+                  >
+                    Unpin
+                  </button>
+                </motion.div>
               )}
             </AnimatePresence>
             {pnrError && <p className="mt-2 text-xs text-rp-danger">{pnrError}</p>}
@@ -823,9 +814,18 @@ export default function PassengerHome() {
                       </div>
 
                       <div className="mt-4 space-y-1 border-t border-rp-border pt-3 text-xs">
+                        <div className="flex justify-between gap-2">
+                          <span className="text-rp-muted">Location:</span>
+                          <span className="truncate font-medium text-rp-text">{train.currentStation}</span>
+                        </div>
                         <div className="flex justify-between">
-                          <span className="text-rp-muted">Next Stop:</span>
-                          <span className="font-medium text-rp-text">{train.nextStation}</span>
+                          <span className="text-rp-muted">Speed & Delay:</span>
+                          <span className="font-medium text-rp-text tabular-nums">
+                            {train.speedKmph} km/h &middot;{' '}
+                            <span className={train.delayMinutes > 5 ? 'text-rp-danger' : 'text-rp-primary'}>
+                              {train.delayMinutes > 0 ? `+${train.delayMinutes}m late` : 'On Time'}
+                            </span>
+                          </span>
                         </div>
                         <div className="flex justify-between">
                           <span className="text-rp-muted">Expected Arrival:</span>

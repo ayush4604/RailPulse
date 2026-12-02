@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   MapContainer,
@@ -33,6 +34,7 @@ import {
 } from '../../components';
 import { RP_EASE, RP_SPRING_GENTLE } from '../../components/motion/MotionPrimitives';
 import { railService } from '../../services/railService';
+import { getSavedUserCity, trainMatchesCity } from '../../utils/locationHelper';
 
 const WEATHER_ZONES = [
   {
@@ -75,8 +77,12 @@ function MapCenterController({ center, zoomTrigger }) {
 }
 
 export default function LiveMapPage() {
+  const [searchParams] = useSearchParams();
   const [trains, setTrains] = useState([]);
-  const [selectedTrainNumber, setSelectedTrainNumber] = useState('12952');
+  const [selectedTrainNumber, setSelectedTrainNumber] = useState(
+    () => searchParams.get('train') || ''
+  );
+  const [customTrainInput, setCustomTrainInput] = useState('');
   const [centerTrigger, setCenterTrigger] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -89,12 +95,52 @@ export default function LiveMapPage() {
   const [copiedShare, setCopiedShare] = useState(false);
   const [showWeatherOverlay, setShowWeatherOverlay] = useState(false);
 
+  const handleTrackCustomTrain = async (e) => {
+    e.preventDefault();
+    const num = customTrainInput.trim();
+    if (!num) return;
+    setError('');
+    try {
+      const found = await railService.getTrainByNumber(num);
+      setTrains((prev) =>
+        prev.some((t) => t.trainNumber === found.trainNumber)
+          ? prev
+          : [found, ...prev]
+      );
+      setSelectedTrainNumber(found.trainNumber);
+      setCenterTrigger((c) => c + 1);
+      setCustomTrainInput('');
+    } catch (err) {
+      setError(err.message || `Train ${num} not found.`);
+    }
+  };
+
   const loadMapData = async () => {
     setLoading(true);
     setError('');
     try {
-      const trainData = await railService.getTrains();
-      setTrains(trainData);
+      const userCity = getSavedUserCity();
+      const trainData = await railService.getTrains(
+        !searchParams.get('train') && userCity?.code ? userCity.code : ''
+      );
+      const paramTrain = searchParams.get('train');
+      if (paramTrain && !trainData.some((t) => t.trainNumber === paramTrain)) {
+        try {
+          const single = await railService.getTrainByNumber(paramTrain);
+          setTrains([single, ...trainData]);
+          setSelectedTrainNumber(single.trainNumber);
+        } catch {
+          setTrains(trainData);
+        }
+      } else {
+        setTrains(trainData);
+        if (!paramTrain && trainData.length > 0) {
+          const cityTrain = userCity
+            ? trainData.find((t) => trainMatchesCity(t, userCity)) || trainData[0]
+            : trainData[0];
+          setSelectedTrainNumber(cityTrain.trainNumber);
+        }
+      }
     } catch (err) {
       setError(err.message || 'Unable to load live tracking data.');
     } finally {
@@ -204,6 +250,22 @@ export default function LiveMapPage() {
         }
         actions={
           <div className="flex flex-wrap items-center gap-2">
+            <form onSubmit={handleTrackCustomTrain} className="flex items-center gap-1.5">
+              <input
+                type="text"
+                value={customTrainInput}
+                onChange={(e) => setCustomTrainInput(e.target.value)}
+                placeholder="Any train no. (e.g. 17020)"
+                className="w-40 rounded-md border border-rp-border bg-rp-card px-2.5 py-2 text-xs text-rp-text focus:border-rp-primary focus:outline-none"
+              />
+              <button
+                type="submit"
+                className="rounded-md bg-rp-primary px-2.5 py-2 text-xs font-semibold text-white hover:bg-rp-primary-dark"
+              >
+                Go
+              </button>
+            </form>
+
             <select
               aria-label="Select train to track"
               value={activeTrain?.trainNumber || ''}

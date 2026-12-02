@@ -1,0 +1,117 @@
+{
+  "modelComparison": [
+    {
+      "id": "baseline",
+      "model": "Baseline (Scheduled + Current Delay)",
+      "mae": 82.4,
+      "rmse": 141.4,
+      "r2": 0.84,
+      "within5Min": "23%",
+      "within10Min": "30%",
+      "within15Min": "34%",
+      "status": "delayed",
+      "role": "Benchmark"
+    },
+    {
+      "id": "linear",
+      "model": "Linear Regression",
+      "mae": 42.7,
+      "rmse": 70.5,
+      "r2": 0.96,
+      "within5Min": "15%",
+      "within10Min": "30%",
+      "within15Min": "42%",
+      "status": "boarding",
+      "role": "Linear Candidate"
+    },
+    {
+      "id": "rf",
+      "model": "Random Forest Regression",
+      "mae": 36.1,
+      "rmse": 68.7,
+      "r2": 0.96,
+      "within5Min": "34%",
+      "within10Min": "51%",
+      "within15Min": "60%",
+      "status": "on_time",
+      "role": "Ensemble Candidate"
+    },
+    {
+      "id": "gbr",
+      "model": "Gradient Boosting Regression",
+      "mae": 36.2,
+      "rmse": 65.9,
+      "r2": 0.97,
+      "within5Min": "28%",
+      "within10Min": "47%",
+      "within15Min": "57%",
+      "status": "on_time",
+      "role": "Primary Candidate"
+    }
+  ],
+  "featureImportance": [
+    {
+      "feature": "Current_Delay_Minutes",
+      "importance": 0.42
+    },
+    {
+      "feature": "Route_Historical_Delay",
+      "importance": 0.26
+    },
+    {
+      "feature": "Distance_Remaining_KM",
+      "importance": 0.17
+    },
+    {
+      "feature": "Previous_Station_Delay",
+      "importance": 0.07
+    },
+    {
+      "feature": "Season / Train_Type",
+      "importance": 0.06
+    },
+    {
+      "feature": "Stops_Remaining",
+      "importance": 0.02
+    },
+    {
+      "feature": "Route_Congestion",
+      "importance": 0.0
+    },
+    {
+      "feature": "Weather / Rainfall / Fog",
+      "importance": 0.0
+    }
+  ],
+  "seasonBreakdown": [
+    {
+      "group": "Monsoon (Heavy Rain)",
+      "baselineMae": 82.4,
+      "mlMae": 36.2,
+      "rmse": 65.9,
+      "within10Min": "47%"
+    }
+  ],
+  "trainTypeBreakdown": [
+    {
+      "group": "Shatabdi & Superfast",
+      "baselineMae": 53.7,
+      "mlMae": 10.1,
+      "rmse": 19.1,
+      "within10Min": "75%"
+    },
+    {
+      "group": "Mail / Express",
+      "baselineMae": 85.9,
+      "mlMae": 39.5,
+      "rmse": 69.6,
+      "within10Min": "43%"
+    }
+  ],
+  "datasetSummary": {
+    "totalObservations": 24000,
+    "trainRows": 19385,
+    "testRows": 4615,
+    "journeysCount": 1074
+  }
+}
